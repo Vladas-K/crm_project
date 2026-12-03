@@ -958,6 +958,10 @@ class EventDocument(models.Model):
     def __str__(self) -> str:
         return self.get_document_type_display()
 
+    @property
+    def attachment_name(self) -> str:
+        return self.file.name.rsplit("/", 1)[-1] if self.file else ""
+
 
 class EventOutcome(models.Model):
     """Итоги завершённого мероприятия: обратная связь, прибыль и выводы."""

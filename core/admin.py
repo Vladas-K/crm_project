@@ -1,7 +1,9 @@
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.db import models
 
+from .forms import DocumentAttachmentInput
 from .models import (
     Client,
     Event,
@@ -178,6 +180,7 @@ class EventCommunicationAdmin(admin.ModelAdmin):
 class EventDocumentAdmin(admin.ModelAdmin):
     list_display = ("event", "document_type", "status")
     list_filter = ("document_type", "status")
+    formfield_overrides = {models.FileField: {"widget": DocumentAttachmentInput}}
 
 
 @admin.register(EventOutcome)

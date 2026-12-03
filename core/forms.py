@@ -1001,7 +1001,33 @@ class EventCommunicationForm(BootstrapModelForm):
         return field
 
 
+class DocumentAttachmentInput(forms.ClearableFileInput):
+    template_name = "core/widgets/document_attachment.html"
+    clear_checkbox_label = "Снять вложение"
+
+    def is_initial(self, value):
+        return bool(value and value.instance.pk)
+
+
 class EventDocumentForm(BootstrapModelForm):
     class Meta:
         model = EventDocument
         fields = ["event", "document_type", "file", "status"]
+        labels = {"document_type": "Тип документа", "file": "Вложение"}
+        widgets = {"file": DocumentAttachmentInput()}
+        help_texts = {"file": "Файл можно приложить позже. Чтобы заменить существующий, выберите новый файл."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["event"].disabled = True
+
+    def __getitem__(self, name):
+        field = super().__getitem__(name)
+        described_by = [f"{field.auto_id}_helptext"] if field.help_text else []
+        if field.errors:
+            field.field.widget.attrs["aria-invalid"] = "true"
+            described_by.append(f"{field.auto_id}_error")
+        if described_by:
+            field.field.widget.attrs["aria-describedby"] = " ".join(described_by)
+        return field

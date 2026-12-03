@@ -4280,6 +4280,18 @@ a.lead-profile-contact:focus {
 /* Expense entry uses the shared structured form. */
 .expense-form-shell { max-width: 56rem; }
 .timeline-form-shell { max-width: 56rem; }
+.document-form-shell { max-width: 56rem; }
+.document-form-shell .workspace-page-header { margin-bottom: .25rem; }
+.document-form-shell .document-attachment, .document-row__content { min-width: 0; overflow-wrap: anywhere; }
+.document-form-shell .document-attachment__clear { display: flex; align-items: center; gap: .55rem; min-height: 44px; margin-top: .25rem; }
+.document-form-shell .document-attachment__clear input { margin: 0; flex: none; }
+.document-row__meta, .document-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .75rem; }
+.document-row__filename { margin-top: .45rem; font-size: .9rem; }
+@media (max-width: 767.98px) {
+    .document-form-shell .form-control, .document-form-shell .form-select { font-size: 16px; }
+    .document-row__actions .btn, .document-filters .event-filter__link, .premium-list--documents .item-action-menu > summary { min-height: 44px; }
+    .premium-list--documents .item-action-menu > summary { min-width: 44px; }
+}
 .communication-form-shell { max-width: 56rem; }
 .communication-form-shell .workspace-page-header { margin-bottom: .25rem; }
 .premium-list__row--communication .communication-row__content { min-width: 0; overflow-wrap: anywhere; }

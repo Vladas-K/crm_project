@@ -439,41 +439,40 @@
                 <h2 class="premium-panel__title">Документы</h2>
                 <p class="premium-panel__subtitle">Договоры, счета, КП и акты по мероприятию.</p>
             </div>
-            {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_document_create' event.pk %}?return_tab=documents{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="btn btn-sm btn-primary">Добавить</a>{% endif %}
+            {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_document_create' event.pk %}?return_tab=documents{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="btn btn-sm btn-primary">Добавить документ</a>{% endif %}
         </div>
-        <div class="event-filter mb-3">
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=documents&amp;document_filter=all#event-tabs" class="event-filter__link{% if document_filter == 'all' %} event-filter__link--active{% endif %}">Все</a>
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=documents&document_filter=draft#event-tabs" class="event-filter__link{% if document_filter == 'draft' %} event-filter__link--active{% endif %}">Черновики</a>
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=documents&document_filter=sent#event-tabs" class="event-filter__link{% if document_filter == 'sent' %} event-filter__link--active{% endif %}">Отправлены</a>
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=documents&document_filter=signed#event-tabs" class="event-filter__link{% if document_filter == 'signed' %} event-filter__link--active{% endif %}">Подписаны</a>
-        </div>
+        <nav class="event-filter document-filters mb-3" aria-label="Статус документа">
+            {% for option in document_filters %}
+                <a href="{{ option.url }}" class="event-filter__link{% if document_filter == option.value %} event-filter__link--active{% endif %}"{% if document_filter == option.value %} aria-current="true"{% endif %}>{{ option.label }}</a>
+            {% endfor %}
+        </nav>
         <div class="premium-list premium-list--flat premium-list--documents">
             {% for document in detail_documents %}
                 <div class="premium-list__row premium-list__row--flat premium-list__row--document">
-                    <div>
-                        <div class="fw-semibold">{{ document.get_document_type_display }}</div>
-                        {% if document.status == "signed" %}
-                            <span class="event-chip event-chip--success">{{ document.get_status_display }}</span>
-                        {% elif document.status == "sent" %}
-                            <span class="event-chip">{{ document.get_status_display }}</span>
-                        {% else %}
-                            <span class="event-chip event-chip--soft">{{ document.get_status_display }}</span>
-                        {% endif %}
-                    </div>
-                    <div class="premium-list__meta">
-                        {% if document.file %}
-                            <a href="{{ document.file.url }}" class="panel-action-link">Файл</a>
-                        {% else %}
-                            Файл не загружен
-                        {% endif %}
-                        <div class="mt-2">
-                            {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_document_update' document.pk %}?return_tab=documents{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="panel-action-link">Изменить</a>{% endif %}
-                            {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_document_delete' document.pk %}?return_tab=documents{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="panel-action-link panel-action-link--danger">Удалить</a>{% endif %}
+                    <div class="document-row__content">
+                        <div class="document-row__meta">
+                            <span class="fw-semibold">{{ document.get_document_type_display }}</span>
+                            <span class="event-chip{% if document.status == 'signed' %} event-chip--success{% elif document.status == 'draft' %} event-chip--soft{% endif %}">{{ document.get_status_display }}</span>
                         </div>
+                        <div class="document-row__filename text-secondary">{{ document.attachment_name|default:"Файл не загружен" }}</div>
                     </div>
+                    {% if document.file or crm_permissions.can_manage_events %}<div class="document-row__actions">
+                        {% if document.file %}
+                            <a href="{% url 'core:event_document_download' document.pk %}" class="btn btn-sm btn-outline-secondary" aria-label="Скачать {{ document.attachment_name }}">Скачать</a>
+                        {% endif %}
+                        {% if crm_permissions.can_manage_events %}
+                            <details class="item-action-menu">
+                                <summary aria-label="Действия с документом {{ document.attachment_name|default:document.get_document_type_display }}"><span aria-hidden="true">•••</span></summary>
+                                <div class="item-action-menu__popover">
+                                    <a href="{% url 'core:event_document_update' document.pk %}?return_tab=documents{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}">Изменить</a>
+                                    <a href="{% url 'core:event_document_delete' document.pk %}?return_tab=documents{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="item-action-menu__danger">Удалить</a>
+                                </div>
+                            </details>
+                        {% endif %}
+                    </div>{% endif %}
                 </div>
             {% empty %}
-                <p class="text-secondary mb-0">Документов с таким фильтром нет.</p>
+                <p class="text-secondary mb-0">{% if document_filter == 'all' %}Документы пока не добавлены.{% else %}Документов с таким статусом пока нет.{% endif %}</p>
             {% endfor %}
         </div>
     {% endif %}

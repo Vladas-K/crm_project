@@ -10,7 +10,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models.deletion import ProtectedError
-from django.http import FileResponse, JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.db.models import Avg, Case, Count, DecimalField, F, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value, When
 from django.db.models.functions import Coalesce
@@ -977,11 +977,11 @@ class EventDetailView(CRMLoginRequiredMixin, DetailView):
     template_name = "core/event_detail.html"
     context_object_name = "event"
 
-    def get_communication_filters(self, selected_filters):
+    def get_tab_filter_links(self, selected_filters, tab, filter_key, options):
         path = reverse("core:event_detail", args=[self.object.pk])
-        params = {"tab": "communications", **selected_filters}
-        for value, label in (("all", "Все"), ("call", "Звонки"), ("message", "Сообщения"), ("meeting", "Встречи")):
-            query = urlencode({**params, "communication_filter": value})
+        params = {"tab": tab, **selected_filters}
+        for value, label in options:
+            query = urlencode({**params, filter_key: value})
             yield {"value": value, "label": label, "url": f"{path}?{query}#event-tabs"}
 
     def get_queryset(self):
@@ -1030,7 +1030,7 @@ class EventDetailView(CRMLoginRequiredMixin, DetailView):
         vendor_filter = self.request.GET.get("vendor_filter", "all")
         selected_filters = event_filter_params(self.request.GET)
         communication_filter = selected_filters.get("communication_filter", "all")
-        document_filter = self.request.GET.get("document_filter", "all")
+        document_filter = selected_filters.get("document_filter", "all")
 
         tasks = self.object.tasks.select_related("responsible").all()
         timeline_items = self.object.timeline_items.all()
@@ -1061,7 +1061,15 @@ class EventDetailView(CRMLoginRequiredMixin, DetailView):
             documents = documents.filter(status=document_filter)
 
         if active_tab == "communications":
-            context["communication_filters"] = self.get_communication_filters(selected_filters)
+            context["communication_filters"] = self.get_tab_filter_links(
+                selected_filters, "communications", "communication_filter",
+                (("all", "Все"), ("call", "Звонки"), ("message", "Сообщения"), ("meeting", "Встречи")),
+            )
+        elif active_tab == "documents":
+            context["document_filters"] = self.get_tab_filter_links(
+                selected_filters, "documents", "document_filter",
+                (("all", "Все"), ("draft", "Черновики"), ("sent", "Отправлены"), ("signed", "Подписаны")),
+            )
         context["event_filters"] = urlencode(selected_filters)
         context["event_filter_prefix"] = urlencode(selected_filters) + "&" if selected_filters else ""
         context["today"] = today
@@ -2707,6 +2715,34 @@ class EventCommunicationDeleteView(EventRecordDeleteView):
         return context
 
 
+def remove_unused_document_file(attachment):
+    if not attachment:
+        return
+    filename, storage = attachment.name, attachment.storage
+
+    def delete_attachment():
+        if not EventDocument.objects.filter(file=filename).exists():
+            storage.delete(filename)
+
+    transaction.on_commit(delete_attachment, robust=True)
+
+
+class EventDocumentDownloadView(CRMLoginRequiredMixin, View):
+    """Скачивание вложения с тем же доступом, что и к карточке мероприятия."""
+
+    def get(self, request, pk):
+        document = get_object_or_404(EventDocument, pk=pk)
+        if not document.file:
+            raise Http404("К документу не приложен файл.")
+        try:
+            attachment = document.file.open("rb")
+        except FileNotFoundError as exc:
+            raise Http404("Файл документа не найден.") from exc
+        response = FileResponse(attachment, as_attachment=True, filename=document.attachment_name)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
 class EventDocumentDeleteView(EventRecordDeleteView):
     """Удаляет документ и освобождает его файл после фиксации изменения в БД."""
 
@@ -2718,23 +2754,15 @@ class EventDocumentDeleteView(EventRecordDeleteView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["document_status"] = self.object.get_status_display()
-        if self.object.file:
-            context["attachment_name"] = self.object.file.name.rsplit("/", 1)[-1]
+        context["attachment_name"] = self.object.attachment_name
         return context
 
     def form_valid(self, form):
-        storage = self.object.file.storage
-        filename = self.object.file.name
-
-        def delete_attachment():
-            # Один физический файл может остаться связан с другой записью документа.
-            if not EventDocument.objects.filter(file=filename).exists():
-                storage.delete(filename)
-
         with transaction.atomic():
+            self.object = get_object_or_404(EventDocument.objects.select_for_update(), pk=self.object.pk)
+            attachment = self.object.file
             response = super().form_valid(form)
-            if filename:
-                transaction.on_commit(delete_attachment, robust=True)
+            remove_unused_document_file(attachment)
         return response
 
 
@@ -2772,30 +2800,41 @@ class EventCommunicationUpdateView(EventManagementMixin, EventScopedFormMixin, C
     cancel_url = reverse_lazy("core:events")
 
 
-class EventDocumentCreateView(EventManagementMixin, EventScopedFormMixin, CRUDContextMixin, SuccessMessageMixin, CreateView):
-    """Добавляет документ к мероприятию."""
-
+class EventDocumentFormView(EventManagementMixin, EventScopedFormMixin, CRUDContextMixin, SuccessMessageMixin):
     model = EventDocument
     form_class = EventDocumentForm
-    template_name = "core/object_form.html"
+    template_name = "core/document_form.html"
     return_tab = "documents"
+    success_url = reverse_lazy("core:events")
+    cancel_url = reverse_lazy("core:events")
+
+    def get_return_tab(self):
+        return self.return_tab
+
+
+class EventDocumentCreateView(EventDocumentFormView, CreateView):
     page_title = "Новый документ"
     success_message = "Документ добавлен."
-    success_url = reverse_lazy("core:events")
-    cancel_url = reverse_lazy("core:events")
 
 
-class EventDocumentUpdateView(EventManagementMixin, EventScopedFormMixin, CRUDContextMixin, SuccessMessageMixin, UpdateView):
-    """Редактирует документ мероприятия."""
-
-    model = EventDocument
-    form_class = EventDocumentForm
-    template_name = "core/object_form.html"
-    return_tab = "documents"
+class EventDocumentUpdateView(EventDocumentFormView, UpdateView):
     page_title = "Редактирование документа"
     success_message = "Документ обновлён."
-    success_url = reverse_lazy("core:events")
-    cancel_url = reverse_lazy("core:events")
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.select_for_update() if self.request.method == "POST" else queryset
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        previous_file = form.initial["file"]
+        response = super().form_valid(form)
+        if previous_file and previous_file.name != self.object.file.name:
+            remove_unused_document_file(previous_file)
+        return response
 
 
 class EventFormatCreateView(SystemAccessMixin, CRUDContextMixin, SuccessMessageMixin, CreateView):
