@@ -2423,7 +2423,7 @@ class EventRiskCreateView(EventManagementMixin, EventScopedFormMixin, CRUDContex
 
     model = EventRisk
     form_class = EventRiskForm
-    template_name = "core/object_form.html"
+    template_name = "core/risk_form.html"
     return_tab = "risks"
     page_title = "Новый риск"
     success_message = "Риск добавлен."
@@ -2436,7 +2436,7 @@ class EventRiskUpdateView(EventManagementMixin, EventScopedFormMixin, CRUDContex
 
     model = EventRisk
     form_class = EventRiskForm
-    template_name = "core/object_form.html"
+    template_name = "core/risk_form.html"
     return_tab = "risks"
     page_title = "Редактирование риска"
     success_message = "Риск обновлён."
@@ -2444,11 +2444,25 @@ class EventRiskUpdateView(EventManagementMixin, EventScopedFormMixin, CRUDContex
     cancel_url = reverse_lazy("core:events")
 
 
-class EventRiskDeleteView(SystemAccessMixin, DeleteView):
+class EventRiskDeleteView(SystemAccessMixin, SuccessMessageMixin, DeleteView):
     """Удаляет риск после подтверждения и возвращает пользователя к рискам мероприятия."""
 
     model = EventRisk
-    template_name = "core/object_confirm_delete.html"
+    template_name = "core/risk_confirm_delete.html"
+    http_method_names = ["get", "post", "head", "options"]
+    success_message = "Риск удалён."
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("event")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            cancel_url=self.get_success_url(),
+            event_filters=event_filter_context(self.request),
+            parent_event=self.object.event,
+        )
+        return context
 
     def get_success_url(self):
         """Возвращает пользователя на вкладку рисков после удаления."""

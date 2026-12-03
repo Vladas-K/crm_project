@@ -115,25 +115,32 @@
                 <h2 class="premium-panel__title">Риски</h2>
                 <p class="premium-panel__subtitle">Потенциальные проблемы и заранее подготовленные планы действий.</p>
             </div>
-            {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_risk_create' event.pk %}?return_tab=risks{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="btn btn-sm btn-primary">Добавить</a>{% endif %}
+            {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_risk_create' event.pk %}?return_tab=risks{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="btn btn-sm btn-primary">Добавить риск</a>{% endif %}
         </div>
-        <div class="premium-list">
+        <div class="premium-list event-risk-list">
             {% for risk in detail_risks %}
                 <div class="premium-list__row premium-list__row--risk">
-                    <div>
-                        <div class="fw-semibold">{{ risk.description }}</div>
-                        <div class="text-secondary small">План B: {{ risk.plan_b|default:"Не указан" }}</div>
+                    <div class="risk-row__content">
+                        <div class="risk-row__description fw-semibold">{{ risk.description|linebreaksbr }}</div>
+                        <div class="risk-row__plan">{% if risk.plan_b %}<strong>План Б</strong><div>{{ risk.plan_b|linebreaksbr }}</div>{% else %}<span class="text-secondary">План Б пока не указан</span>{% endif %}</div>
                     </div>
                     <div class="premium-list__meta">
                         <div class="risk-row__actions">
-                            <span class="event-chip event-chip--soft">{{ risk.get_probability_display }}</span>
-                            {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_risk_update' risk.pk %}?return_tab=risks{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="panel-action-link">Изменить</a>{% endif %}
-                            {% if crm_permissions.can_manage_system %}<a href="{% url 'core:event_risk_delete' risk.pk %}?return_tab=risks{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="panel-action-link panel-action-link--danger">Удалить</a>{% endif %}
+                            <span class="event-chip {% if risk.probability == 'high' %}event-chip--danger{% elif risk.probability == 'medium' %}event-chip--warning{% else %}event-chip--soft{% endif %}">Вероятность: {{ risk.get_probability_display }}</span>
+                            {% if crm_permissions.can_manage_events or crm_permissions.can_manage_system %}
+                            <details class="item-action-menu">
+                                <summary aria-label="Действия с риском {{ risk.description|truncatechars:60 }}"><span aria-hidden="true">•••</span></summary>
+                                <div class="item-action-menu__popover">
+                                    {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_risk_update' risk.pk %}?return_tab=risks{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}">Изменить</a>{% endif %}
+                                    {% if crm_permissions.can_manage_system %}<a href="{% url 'core:event_risk_delete' risk.pk %}?return_tab=risks{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="item-action-menu__danger">Удалить</a>{% endif %}
+                                </div>
+                            </details>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
             {% empty %}
-                <p class="text-secondary mb-0">Рисков пока нет.</p>
+                <p class="text-secondary mb-0">Риски пока не добавлены. Здесь можно отметить возможные проблемы и подготовить план действий.</p>
             {% endfor %}
         </div>
     {% elif active_tab == "outcome" %}

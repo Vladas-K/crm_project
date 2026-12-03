@@ -811,13 +811,36 @@ class EventTimelineItemForm(BootstrapModelForm):
 
 
 class EventRiskForm(BootstrapModelForm):
+    """Риск и резервный план в рамках закреплённого мероприятия."""
+
     class Meta:
         model = EventRisk
         fields = ["event", "description", "probability", "plan_b"]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 3}),
-            "plan_b": forms.Textarea(attrs={"rows": 3}),
+            "description": forms.Textarea(attrs={"rows": 4, "placeholder": "Например, задержка доставки оборудования"}),
+            "plan_b": forms.Textarea(attrs={"rows": 4, "placeholder": "Например, заранее согласовать резервного поставщика"}),
         }
+        labels = {"description": "Описание риска", "plan_b": "План Б"}
+        help_texts = {
+            "description": "Что может пойти не по плану и как это повлияет на мероприятие.",
+            "probability": "Оцените вероятность возникновения риска: низкая, средняя или высокая.",
+            "plan_b": "Какие действия помогут, если риск возникнет. Можно дополнить позже.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["event"].disabled = True
+
+    def __getitem__(self, name):
+        field = super().__getitem__(name)
+        described_by = [f"{field.auto_id}_helptext"] if field.help_text else []
+        if field.errors:
+            field.field.widget.attrs["aria-invalid"] = "true"
+            described_by.append(f"{field.auto_id}_error")
+        if described_by:
+            field.field.widget.attrs["aria-describedby"] = " ".join(described_by)
+        return field
 
 
 class EventOutcomeForm(FinancialFieldsFormMixin, BootstrapModelForm):

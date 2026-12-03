@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Удаление риска | CRM{% endblock %}
+{% block content %}
+<div class="event-form-shell risk-form-shell">
+    <header class="workspace-page-header"><h1>Удаление риска</h1><p>Мероприятие: {{ parent_event }}</p></header>
+    <a href="{{ cancel_url }}" class="event-form-back">← К рискам мероприятия</a>
+    <div class="event-form-panel">
+        <section class="event-form-section" aria-labelledby="risk-delete-title">
+            <div class="event-form-section__header"><h2 id="risk-delete-title">Удалить этот риск?</h2><p>Риск и его план Б будут удалены из мероприятия.</p></div>
+            <p class="risk-row__description">{{ object.description|linebreaksbr }}</p>
+            <p class="text-secondary">Вероятность: {{ object.get_probability_display }}</p>
+            {% if object.plan_b %}<div class="risk-row__plan"><strong>План Б</strong><div>{{ object.plan_b|linebreaksbr }}</div></div>{% endif %}
+        </section>
+        <form method="post" class="event-form-actions">
+            {% csrf_token %}
+            {% if event_filters %}<input type="hidden" name="event_filters" value="{{ event_filters }}">{% endif %}
+            <a href="{{ cancel_url }}" class="btn btn-outline-secondary">Отмена</a>
+            <button type="submit" class="btn btn-danger">Удалить риск</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

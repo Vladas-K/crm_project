@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} | CRM{% endblock %}
+{% block content %}
+<div class="event-form-shell risk-form-shell">
+    <header class="workspace-page-header">
+        <h1>{{ page_title }}</h1>
+        <p>Что может пойти не по плану и как к этому подготовиться.</p>
+    </header>
+    <a href="{{ cancel_url }}" class="event-form-back">← К рискам мероприятия</a>
+    <form method="post" class="event-form" novalidate>
+        {% csrf_token %}
+        {% if return_tab %}<input type="hidden" name="return_tab" value="{{ return_tab }}">{% endif %}
+        {% if event_filters %}<input type="hidden" name="event_filters" value="{{ event_filters }}">{% endif %}
+        {% if form.errors %}
+        <div class="event-form-errors" role="alert">
+            <strong>Проверьте отмеченные поля</strong>
+            <ul>
+                {% for field in form %}{% for error in field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ error }}</a></li>{% endfor %}{% endfor %}
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        <div class="event-form-panel">
+            <p class="event-form-required-note"><span aria-hidden="true">*</span> Обязательные поля.</p>
+            <section class="event-form-section" aria-labelledby="risk-basics">
+                <div class="event-form-section__header"><h2 id="risk-basics">Риск</h2></div>
+                <div class="event-form-grid">
+                    {% include 'core/includes/event_form_field.html' with field=form.event wide=True %}
+                    {% include 'core/includes/event_form_field.html' with field=form.description wide=True %}
+                    {% include 'core/includes/event_form_field.html' with field=form.probability wide=False %}
+                </div>
+            </section>
+            <section class="event-form-section" aria-labelledby="risk-plan">
+                <div class="event-form-section__header"><h2 id="risk-plan">План действий</h2></div>
+                <div class="event-form-grid">
+                    {% include 'core/includes/event_form_field.html' with field=form.plan_b wide=True %}
+                </div>
+            </section>
+            <div class="event-form-actions">
+                <a href="{{ cancel_url }}" class="btn btn-outline-secondary">Отмена</a>
+                <button type="submit" class="btn btn-primary">{% if form.instance.pk %}Сохранить изменения{% else %}Добавить риск{% endif %}</button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
