@@ -491,8 +491,9 @@ def test_events_attention_filters_return_risks_or_missing_outcomes(client, djang
     """Фильтры внимания по мероприятиям разделяют риски и незаполненные итоги."""
     user = django_user_model.objects.create_user(username="attention_event_filter", password="TestPass123!")
     client_record = Client.objects.create(name="Клиент фильтра внимания")
-    risky_event = Event.objects.create(client=client_record, date=timezone.localdate(), city="Москва", title="С риском")
-    empty_event = Event.objects.create(client=client_record, date=timezone.localdate(), city="Москва", title="Без итогов")
+    yesterday = timezone.localdate() - timezone.timedelta(days=1)
+    risky_event = Event.objects.create(client=client_record, date=yesterday, city="Москва", title="С риском")
+    empty_event = Event.objects.create(client=client_record, date=yesterday, city="Москва", title="Без итогов")
     EventRisk.objects.create(event=risky_event, description="Задержка площадки")
     client.force_login(user)
 
@@ -503,6 +504,6 @@ def test_events_attention_filters_return_risks_or_missing_outcomes(client, djang
     assert list(risks_response.context["events"]) == [risky_event]
     assert {event.title for event in outcomes_response.context["events"]} == {"С риском", "Без итогов"}
     assert "Показаны мероприятия с рисками." in risks_response.content.decode()
-    assert "Показаны мероприятия без заполненных итогов." in outcomes_response.content.decode()
+    assert "Показаны прошедшие мероприятия без итогов." in outcomes_response.content.decode()
     assert {event.title for event in unassigned_response.context["events"]} == {"С риском", "Без итогов"}
     assert "Показаны мероприятия без ответственного менеджера." in unassigned_response.content.decode()

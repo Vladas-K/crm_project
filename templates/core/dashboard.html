@@ -3,24 +3,21 @@
 {% block title %}Дашборд | CRM{% endblock %}
 
 {% block content %}
-<div class="row g-4">
+<div class="row g-3 g-lg-4 dashboard-workspace">
     <div class="col-12">
-        <div class="dashboard-header">
+        <header class="workspace-page-header dashboard-header">
             <div>
-                <div class="event-chip event-chip--dashboard mb-3">Операционный обзор</div>
-                <h1 class="dashboard-header__title">Дашборд</h1>
-                <p class="dashboard-header__subtitle mb-0">
-                    Лиды, мероприятия, задачи и воронка на одном рабочем экране.
-                </p>
+                <h1>Дашборд</h1>
+                <p>Лиды, мероприятия и задачи команды.</p>
             </div>
-            <div class="dashboard-header__meta dashboard-header__meta--active">
+            <a href="{% url 'core:events' %}?scope=active" class="dashboard-header__meta" aria-label="Активные мероприятия ({{ stats.active_events_count }})">
                 <span>В работе</span>
-                <strong>{{ stats.events_count }} мероприятий</strong>
-            </div>
-        </div>
+                <strong>{{ stats.active_events_count }}</strong>
+            </a>
+        </header>
     </div>
 
-    <div class="col-md-6 col-xl-3">
+    <div class="col-6 col-xl-3">
         <a href="{% url 'core:leads' %}" class="card border-0 shadow-sm h-100 dashboard-stat dashboard-stat--leads">
             <div class="card-body">
                 <p class="text-secondary mb-2">Лиды</p>
@@ -28,7 +25,7 @@
             </div>
         </a>
     </div>
-    <div class="col-md-6 col-xl-3">
+    <div class="col-6 col-xl-3">
         {% if crm_permissions.can_view_clients %}<a href="{% url 'core:clients' %}" class="card border-0 shadow-sm h-100 dashboard-stat dashboard-stat--clients">{% else %}<div class="card border-0 shadow-sm h-100 dashboard-stat dashboard-stat--clients">{% endif %}
             <div class="card-body">
                 <p class="text-secondary mb-2">Клиенты</p>
@@ -36,7 +33,7 @@
             </div>
         {% if crm_permissions.can_view_clients %}</a>{% else %}</div>{% endif %}
     </div>
-    <div class="col-md-6 col-xl-3">
+    <div class="col-6 col-xl-3">
         <a href="{% url 'core:events' %}?scope=all" class="card border-0 shadow-sm h-100 dashboard-stat dashboard-stat--events">
             <div class="card-body">
                 <p class="text-secondary mb-2">Мероприятия</p>
@@ -44,7 +41,7 @@
             </div>
         </a>
     </div>
-    <div class="col-md-6 col-xl-3">
+    <div class="col-6 col-xl-3">
         <a href="{% url 'core:vendors' %}" class="card border-0 shadow-sm h-100 dashboard-stat dashboard-stat--vendors">
             <div class="card-body">
                 <p class="text-secondary mb-2">Подрядчики</p>
@@ -57,15 +54,12 @@
         <div class="col-12">
             <div class="premium-panel dashboard-attention-panel">
                 <div class="premium-panel__header">
-                    <div>
-                        <h2 class="premium-panel__title">Требует внимания</h2>
-                        <p class="premium-panel__subtitle">Рабочие ситуации, которые лучше не оставлять без действия.</p>
-                    </div>
+                    <h2 class="premium-panel__title mb-0">Требует внимания</h2>
                 </div>
                 <div class="row g-3">
                     {% for section in attention_sections %}
                         <div class="col-lg-6">
-                            <div class="dashboard-attention-section{% if section.title == 'Просроченные задачи' %} dashboard-attention-section--overdue{% else %} dashboard-attention-section--unanswered{% endif %}">
+                            <div class="dashboard-attention-section">
                                 <div class="dashboard-attention-section__header">
                                     <div>
                                         <h3 class="h5 mb-1">{{ section.title }}</h3>
@@ -83,7 +77,7 @@
                                     {% elif section.kind == "unassigned" %}
                                         <a href="{% url 'core:events' %}?attention=unassigned_manager" class="small text-decoration-none">Показать все</a>
                                     {% else %}
-                                        <a href="{% url 'core:events' %}?attention=outcomes" class="small text-decoration-none">Показать все</a>
+                                        <a href="{% url 'core:events' %}?scope=all&amp;attention=outcomes" class="small text-decoration-none">Показать все</a>
                                     {% endif %}
                                 </div>
                                 <div class="premium-list mt-3">
@@ -168,7 +162,6 @@
             <div class="premium-panel__header">
                 <div>
                     <h3 class="premium-panel__title">Ближайшие мероприятия</h3>
-                    <p class="premium-panel__subtitle">Проекты, которые требуют подготовки.</p>
                 </div>
             </div>
             <div class="premium-list">
@@ -176,12 +169,12 @@
                     <a href="{% url 'core:event_detail' event.pk %}" class="premium-list__row premium-list__row--link">
                         <div>
                             <div class="fw-semibold">{{ event.title|default:event.client }}</div>
-                            <div class="text-secondary small">{{ event.city }} • {{ event.date }}</div>
+                            <div class="text-secondary small">{% if event.city %}{{ event.city }} · {% endif %}{{ event.date|date:"d.m.Y" }}</div>
                         </div>
                         <span class="event-chip event-chip--soft">{{ event.event_format|default:"Формат не выбран" }}</span>
                     </a>
                 {% empty %}
-                    <p class="text-secondary mb-0">Мероприятий пока нет.</p>
+                    <p class="text-secondary mb-0">Ближайших мероприятий пока нет.</p>
                 {% endfor %}
             </div>
         </div>
@@ -191,8 +184,7 @@
         <div class="premium-panel premium-panel--tasks h-100">
             <div class="premium-panel__header">
                 <div>
-                    <h3 class="premium-panel__title">Открытые задачи</h3>
-                    <p class="premium-panel__subtitle">То, что сейчас двигает мероприятия вперёд.</p>
+                    <h3 class="premium-panel__title">Задачи без просрочки</h3>
                 </div>
             </div>
             <div class="premium-list">
@@ -200,12 +192,12 @@
                     <a href="{% url 'core:task_detail' task.pk %}" class="premium-list__row premium-list__row--link">
                         <div>
                             <div class="fw-semibold">{{ task.title }}</div>
-                            <div class="text-secondary small">{{ task.event }}</div>
+                            <div class="text-secondary small">{{ task.event }}{% if task.deadline %} · срок {{ task.deadline|date:"d.m.Y" }}{% endif %}</div>
                         </div>
                         <span class="event-chip event-chip--soft">{{ task.get_status_display }}</span>
                     </a>
                 {% empty %}
-                    <p class="text-secondary mb-0">Нет открытых задач.</p>
+                    <p class="text-secondary mb-0">Нет открытых задач без просрочки.</p>
                 {% endfor %}
             </div>
         </div>

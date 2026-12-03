@@ -86,7 +86,7 @@
                                 <option value="">Все мероприятия</option>
                                 <option value="overdue_tasks"{% if event_attention_filter == 'overdue_tasks' %} selected{% endif %}>Просроченные задачи</option>
                                 <option value="risks"{% if event_attention_filter == 'risks' %} selected{% endif %}>С рисками</option>
-                                <option value="outcomes"{% if event_attention_filter == 'outcomes' %} selected{% endif %}>Без заполненных итогов</option>
+                                <option value="outcomes"{% if event_attention_filter == 'outcomes' %} selected{% endif %}>Прошедшие без итогов</option>
                                 <option value="unassigned_manager"{% if event_attention_filter == 'unassigned_manager' %} selected{% endif %}>Без ответственного</option>
                             </select>
                             {% if event_scope == 'archive' %}<small id="event-attention-hint" class="text-secondary">Для активных мероприятий.</small>{% endif %}

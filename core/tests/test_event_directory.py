@@ -16,6 +16,7 @@ from core.models import (
     Event,
     EventExpense,
     EventFormat,
+    EventOutcome,
     EventRisk,
     EventTask,
     ExpenseCategory,
@@ -413,18 +414,51 @@ def test_analytics_event_chart_links_include_matching_archived_projects(
         assert chart_item["total"] == directory.context["paginator"].count
 
 
-def test_dashboard_event_count_links_to_directory_including_archive(
-    client, directory_viewer, event_factory
+def test_dashboard_event_counts_and_upcoming_events_match_directory_statuses(
+    client, directory_viewer, directory_today, event_factory
 ):
-    active = event_factory()
-    archived = event_factory(status=Event.Status.COMPLETED)
-    target_url = f"{reverse('core:events')}?scope=all"
+    past = event_factory(date=directory_today - timedelta(days=1))
+    today = event_factory(date=directory_today, status=Event.Status.IN_PROGRESS)
+    future = event_factory(date=directory_today + timedelta(days=2))
+    archived = event_factory(status=Event.Status.COMPLETED, date=directory_today)
+    cancelled = event_factory(status=Event.Status.CANCELLED, date=directory_today + timedelta(days=1))
+    directory_url = reverse("core:events")
+    active_url = f"{directory_url}?scope=active"
+    all_url = f"{directory_url}?scope=all"
 
     dashboard = client.get(reverse("core:dashboard"))
-    directory = client.get(target_url)
+    html = dashboard.content.decode()
 
-    assert f'href="{target_url}"' in dashboard.content.decode()
-    assert set(directory.context["events"]) == {active, archived}
+    assert dashboard.context["stats"]["active_events_count"] == 3
+    assert dashboard.context["stats"]["events_count"] == 5
+    assert list(dashboard.context["upcoming_events"]) == [today, future]
+    assert f'href="{active_url}"' in html
+    assert f'href="{all_url}"' in html
+    assert set(client.get(active_url).context["events"]) == {past, today, future}
+    assert set(client.get(all_url).context["events"]) == {past, today, future, archived, cancelled}
+
+
+def test_dashboard_missing_outcomes_link_includes_past_active_and_completed_events(
+    client, directory_viewer, directory_today, event_factory
+):
+    yesterday = directory_today - timedelta(days=1)
+    past_active = event_factory(date=yesterday)
+    past_completed = event_factory(date=yesterday, status=Event.Status.COMPLETED)
+    event_factory(date=yesterday, status=Event.Status.CANCELLED)
+    event_factory(date=directory_today)
+    event_factory(date=directory_today + timedelta(days=1))
+    with_outcome = event_factory(date=yesterday, status=Event.Status.COMPLETED)
+    EventOutcome.objects.create(event=with_outcome)
+    url = f"{reverse('core:events')}?scope=all&attention=outcomes"
+
+    dashboard = client.get(reverse("core:dashboard"))
+    section = next(section for section in dashboard.context["attention_sections"] if section["kind"] == "outcomes")
+    directory = client.get(url)
+
+    assert section["count"] == 2
+    assert set(section["items"]) == {past_active, past_completed}
+    assert f'href="{escape(url)}"' in dashboard.content.decode()
+    assert set(directory.context["events"]) == {past_active, past_completed}
 
 
 @pytest.mark.parametrize("scope", ["active", "all", "archive"])

@@ -861,9 +861,18 @@ def test_dashboard_attention_contains_operational_issues(client, django_user_mod
         "attention_viewer",
         can_manage_leads=True,
     )
+    today = timezone.localdate()
+    event = crm_objects["event"]
+    event.date = today - timedelta(days=1)
+    event.save(update_fields=["date"])
     overdue_task = crm_objects["task"]
-    overdue_task.deadline = timezone.localdate() - timedelta(days=1)
+    overdue_task.deadline = event.date
     overdue_task.save(update_fields=["deadline"])
+    task_today = EventTask.objects.create(event=event, deadline=today, title="Задача на сегодня")
+    task_later = EventTask.objects.create(event=event, deadline=today + timedelta(days=1), title="Задача на завтра")
+    task_without_deadline = EventTask.objects.create(event=event, title="Задача без срока")
+    EventTask.objects.filter(pk=task_without_deadline.pk).update(deadline=None)
+    EventTask.objects.create(event=event, deadline=event.date, status=EventTask.Status.DONE, title="Готовая задача")
     unanswered_lead = Lead.objects.create(name="Лид без ответа", source="Сайт")
     Lead.objects.filter(pk=unanswered_lead.pk).update(
         created_at=timezone.now() - timedelta(hours=25),
@@ -881,18 +890,20 @@ def test_dashboard_attention_contains_operational_issues(client, django_user_mod
         "Мероприятия без ответственного",
     }
     assert overdue_task.title in html
+    assert html.count(overdue_task.title) == 1
+    assert list(response.context["open_tasks"]) == [task_today, task_later, task_without_deadline]
     assert unanswered_lead.name in html
     assert crm_objects["event"].title in html
 
 
 @pytest.mark.django_db
-def test_dashboard_attention_excludes_completed_events(client, django_user_model, crm_objects):
-    """Завершённые мероприятия не попадают в текущие проблемы дашборда."""
+def test_dashboard_attention_reports_missing_outcomes_for_completed_events(client, django_user_model, crm_objects):
+    """По завершённому проекту показываются отсутствующие итоги, а его риски остаются в архиве."""
     user = create_user_with_profile(django_user_model, "completed_attention_viewer")
     completed_event = Event.objects.create(
         client=crm_objects["client"],
         title="Завершённый проект",
-        date=timezone.localdate(),
+        date=timezone.localdate() - timedelta(days=1),
         city="Москва",
         status=Event.Status.COMPLETED,
     )
@@ -902,11 +913,9 @@ def test_dashboard_attention_excludes_completed_events(client, django_user_model
     response = client.get(reverse("core:dashboard"))
 
     assert response.status_code == 200
-    assert all(
-        completed_event.title not in [item.title for item in section["items"]]
-        for section in response.context["attention_sections"]
-        if section["kind"] in {"risks", "outcomes"}
-    )
+    sections = {section["kind"]: list(section["items"]) for section in response.context["attention_sections"]}
+    assert "risks" not in sections
+    assert sections["outcomes"] == [completed_event]
 
 
 @pytest.mark.django_db

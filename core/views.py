@@ -286,6 +286,15 @@ class FinanceFormMixin:
         return kwargs
 
 
+ACTIVE_EVENT_STATUSES = (Event.Status.PLANNING, Event.Status.IN_PROGRESS)
+
+
+def events_missing_outcomes(queryset, today):
+    """Отбирает прошедшие мероприятия, для которых ещё не внесены итоги."""
+
+    return queryset.filter(date__lt=today, outcome__isnull=True).exclude(status=Event.Status.CANCELLED)
+
+
 class DashboardView(CRMLoginRequiredMixin, TemplateView):
     """Показывает главную сводку CRM: KPI, последние лиды, события и задачи."""
 
@@ -294,9 +303,8 @@ class DashboardView(CRMLoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         today = timezone.localdate()
-        overdue_tasks = EventTask.objects.select_related("event", "responsible").exclude(
-            status=EventTask.Status.DONE
-        ).filter(deadline__lt=today).order_by("deadline", "id")
+        open_tasks = EventTask.objects.select_related("event", "responsible").exclude(status=EventTask.Status.DONE)
+        overdue_tasks = open_tasks.filter(deadline__lt=today).order_by("deadline", "id")
         unanswered_leads = Lead.objects.select_related("stage", "manager").filter(
             last_contact_at__isnull=True,
             created_at__lt=timezone.now() - timezone.timedelta(hours=24),
@@ -322,19 +330,11 @@ class DashboardView(CRMLoginRequiredMixin, TemplateView):
                     "count": unanswered_leads.count(),
                 }
             )
-        active_event_statuses = [Event.Status.PLANNING, Event.Status.IN_PROGRESS]
-        risky_events = Event.objects.select_related("client").filter(
-            risks__isnull=False,
-            status__in=active_event_statuses,
-        ).distinct().order_by("date", "id")
-        events_without_outcome = Event.objects.select_related("client").filter(
-            outcome__isnull=True,
-            status__in=active_event_statuses,
-        ).order_by("date", "id")
-        events_without_manager = Event.objects.select_related("client").filter(
-            manager__isnull=True,
-            status__in=active_event_statuses,
-        ).order_by("date", "id")
+        events = Event.objects.select_related("client")
+        active_events = events.filter(status__in=ACTIVE_EVENT_STATUSES)
+        risky_events = active_events.filter(risks__isnull=False).distinct().order_by("date", "id")
+        events_without_outcome = events_missing_outcomes(events, today).order_by("date", "id")
+        events_without_manager = active_events.filter(manager__isnull=True).order_by("date", "id")
         if risky_events.exists():
             attention_sections.append(
                 {
@@ -350,7 +350,7 @@ class DashboardView(CRMLoginRequiredMixin, TemplateView):
                 {
                     "kind": "outcomes",
                     "title": "Мероприятия без итогов",
-                    "description": "Проекты, по которым ещё не заполнена финальная оценка.",
+                    "description": "Дата проведения прошла, итоги ещё не внесены.",
                     "items": events_without_outcome[:5],
                     "count": events_without_outcome.count(),
                 }
@@ -370,13 +370,12 @@ class DashboardView(CRMLoginRequiredMixin, TemplateView):
             "leads_count": Lead.objects.count(),
             "clients_count": Client.objects.count(),
             "events_count": Event.objects.count(),
+            "active_events_count": active_events.count(),
             "vendors_count": Vendor.objects.count(),
         }
         context["latest_leads"] = Lead.objects.select_related("stage", "manager")[:5]
-        context["upcoming_events"] = Event.objects.select_related("client", "event_format").order_by("date")[:5]
-        context["open_tasks"] = EventTask.objects.select_related("event", "responsible").exclude(
-            status=EventTask.Status.DONE
-        )[:5]
+        context["upcoming_events"] = active_events.filter(date__gte=today).select_related("event_format").order_by("date", "id")[:5]
+        context["open_tasks"] = open_tasks.exclude(deadline__lt=today).order_by(F("deadline").asc(nulls_last=True), "id")[:5]
         context["pipeline_summary"] = PipelineStage.objects.annotate(total=Count("leads"))
         return context
 
@@ -746,7 +745,7 @@ class EventListView(CRMLoginRequiredMixin, ListView):
         "date_desc": ("-date", "-pk"),
         "created_desc": ("-created_at", "-pk"),
     }
-    active_statuses = (Event.Status.PLANNING, Event.Status.IN_PROGRESS)
+    active_statuses = ACTIVE_EVENT_STATUSES
 
     def get_queryset(self):
         self.today = timezone.localdate()
@@ -789,7 +788,7 @@ class EventListView(CRMLoginRequiredMixin, ListView):
         if attention_filter == "risks":
             queryset = queryset.filter(risks__isnull=False, status__in=self.active_statuses).distinct()
         elif attention_filter == "outcomes":
-            queryset = queryset.filter(outcome__isnull=True, status__in=self.active_statuses)
+            queryset = events_missing_outcomes(queryset, self.today)
         elif attention_filter == "unassigned_manager":
             queryset = queryset.filter(manager__isnull=True, status__in=self.active_statuses)
         elif attention_filter == "overdue_tasks":
@@ -876,7 +875,7 @@ class EventListView(CRMLoginRequiredMixin, ListView):
             ),
             "attention_label": {
                 "risks": "Показаны мероприятия с рисками.",
-                "outcomes": "Показаны мероприятия без заполненных итогов.",
+                "outcomes": "Показаны прошедшие мероприятия без итогов.",
                 "unassigned_manager": "Показаны мероприятия без ответственного менеджера.",
                 "overdue_tasks": "Показаны мероприятия с просроченными задачами.",
             }.get(attention_filter, ""),
