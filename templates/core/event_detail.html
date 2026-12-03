@@ -145,68 +145,69 @@
         </div>
     {% elif active_tab == "outcome" %}
         <div class="premium-panel__header">
-            <div>
-                <h2 class="premium-panel__title">Итоги мероприятия</h2>
-                <p class="premium-panel__subtitle">Финальная оценка проекта, обратная связь и выводы команды.</p>
-            </div>
-            {% if crm_permissions.can_manage_events %}
+            <h2 class="premium-panel__title mb-0">Итоги мероприятия</h2>
+            {% if event_outcome and crm_permissions.can_manage_system or crm_permissions.can_manage_events %}
                 <div class="event-outcome__actions">
-                {% if event_outcome %}
-                    <a href="{% url 'core:event_outcome_update' event_outcome.pk %}?return_tab=outcome{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="btn btn-sm btn-primary">Изменить</a>
-                    {% if crm_permissions.can_manage_system %}<a href="{% url 'core:event_outcome_delete' event_outcome.pk %}?return_tab=outcome{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="panel-action-link panel-action-link--danger">Удалить</a>{% endif %}
-                {% else %}
-                    <a href="{% url 'core:event_outcome_create' event.pk %}?return_tab=outcome{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="btn btn-sm btn-primary">Добавить</a>
-                {% endif %}
+                    {% if event_outcome %}
+                        {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_outcome_update' event_outcome.pk %}{% if event_filters %}?event_filters={{ event_filters|urlencode }}{% endif %}" class="btn btn-sm btn-primary">Изменить итоги</a>{% endif %}
+                        {% if crm_permissions.can_manage_system %}
+                            <details class="item-action-menu">
+                                <summary aria-label="Действия с итогами"><span aria-hidden="true">•••</span></summary>
+                                <div class="item-action-menu__popover">
+                                    <a href="{% url 'core:event_outcome_delete' event_outcome.pk %}{% if event_filters %}?event_filters={{ event_filters|urlencode }}{% endif %}" class="item-action-menu__danger">Удалить</a>
+                                </div>
+                            </details>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'core:event_outcome_create' event.pk %}{% if event_filters %}?event_filters={{ event_filters|urlencode }}{% endif %}" class="btn btn-sm btn-primary">Добавить итоги</a>
+                    {% endif %}
                 </div>
             {% endif %}
         </div>
         {% if event_outcome %}
-            <div class="row g-3 event-outcome-metrics">
+            <dl class="event-outcome-summary">
+                <div>
+                    <dt>Оценка проекта</dt>
+                    <dd><strong>{% if event_outcome.project_rating %}{{ event_outcome.project_rating }}/5{% else %}Без оценки{% endif %}</strong></dd>
+                </div>
                 {% if crm_permissions.can_view_finance %}
-                <div class="col-md-6">
-                    <div class="metric-card">
-                        <span>Финальная прибыль</span>
+                <div>
+                    <dt>Итоговая прибыль</dt>
+                    <dd>
                         {% if event_outcome.final_profit is not None %}
-                            <strong>{{ event_outcome.final_profit }} ₽</strong>
+                            <strong>{{ event_outcome.final_profit|floatformat:"-2g" }} ₽</strong>
+                            <small class="d-block text-secondary">Внесена вручную</small>
                         {% else %}
                             <strong>Не указано</strong>
                         {% endif %}
-                    </div>
+                    </dd>
                 </div>
                 {% endif %}
-                <div class="col-md-6">
-                    <div class="metric-card">
-                        <span>Оценка проекта</span>
-                        {% if event_outcome.project_rating %}
-                            <strong>{{ event_outcome.project_rating }}/5</strong>
-                        {% else %}
-                            <strong>Не оценено</strong>
-                        {% endif %}
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="premium-note h-100">
-                        <span>Отзыв клиента</span>
-                        <p>{{ event_outcome.client_feedback|default:"Не указан" }}</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="premium-note h-100">
-                        <span>Выводы</span>
-                        <p>{{ event_outcome.lessons_learned|default:"Не указаны" }}</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="premium-note h-100">
-                        <span>Фото и видео</span>
-                        {% if event_outcome.media_links %}
-                            <p><a href="{{ event_outcome.media_links }}" class="panel-action-link" target="_blank" rel="noopener">Открыть материалы</a></p>
-                        {% else %}
-                            <p>Ссылки не добавлены</p>
-                        {% endif %}
-                    </div>
-                </div>
+            </dl>
+            <div class="event-outcome-notes">
+                <section>
+                    <h3>Отзыв клиента</h3>
+                    {% if event_outcome.client_feedback %}<p>{{ event_outcome.client_feedback|linebreaksbr }}</p>{% else %}<p class="text-secondary">Отзыв пока не добавлен</p>{% endif %}
+                </section>
+                <section>
+                    <h3>Выводы команды</h3>
+                    {% if event_outcome.lessons_learned %}<p>{{ event_outcome.lessons_learned|linebreaksbr }}</p>{% else %}<p class="text-secondary">Выводы пока не добавлены</p>{% endif %}
+                </section>
             </div>
+            <section class="event-outcome-media">
+                <h3>Фото и видео</h3>
+                {% with entries=event_outcome.media_entries %}
+                    {% if entries %}
+                        <ul>
+                            {% for value, is_link in entries %}
+                                <li>{% if is_link %}<a href="{{ value }}" target="_blank" rel="noopener noreferrer">{{ value }}</a>{% else %}{{ value }}{% endif %}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-secondary mb-0">Ссылки пока не добавлены</p>
+                    {% endif %}
+                {% endwith %}
+            </section>
         {% else %}
             <p class="text-secondary mb-0">Итоги мероприятия ещё не заполнены.</p>
         {% endif %}

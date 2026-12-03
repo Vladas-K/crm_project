@@ -3,7 +3,6 @@ from datetime import timedelta
 from decimal import Decimal
 from urllib.parse import parse_qs, urlsplit
 
-from django.utils.formats import localize
 from django.utils import timezone
 from django.urls import reverse
 
@@ -635,8 +634,11 @@ def test_event_detail_shows_financial_ui_with_finance_access(client, django_user
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("finance_access", [False, True, None])
-@pytest.mark.parametrize("final_profit", [Decimal("125000.37"), Decimal("0"), None])
-def test_event_outcome_financial_visibility(client, django_user_model, crm_objects, finance_access, final_profit):
+@pytest.mark.parametrize(
+    ("final_profit", "amount_label"),
+    [(Decimal("125000.37"), "125\xa0000,37 ₽"), (Decimal("-125000.37"), "-125\xa0000,37 ₽"), (Decimal("0"), "0 ₽"), (None, None)],
+)
+def test_event_outcome_financial_visibility(client, django_user_model, crm_objects, finance_access, final_profit, amount_label):
     """Прибыль в итогах требует финансового права; остальные итоги доступны всем сотрудникам."""
     if finance_access is None:
         user = django_user_model.objects.create_user(username="outcome_without_profile", password="TestPass123!")
@@ -668,15 +670,13 @@ def test_event_outcome_financial_visibility(client, django_user_model, crm_objec
     assert outcome.media_links in html
     assert "4/5" in html
     if finance_access:
-        assert "Финальная прибыль" in html
-        if outcome.final_profit is None:
-            assert "<strong>Не указано</strong>" in html
-        else:
-            assert f"<strong>{localize(outcome.final_profit)} ₽</strong>" in html
+        assert "Итоговая прибыль" in html
+        assert f"<strong>{amount_label or 'Не указано'}</strong>" in html
     else:
-        assert "Финальная прибыль" not in html
-        if outcome.final_profit is not None:
-            assert f"{localize(outcome.final_profit)} ₽" not in html
+        assert "Итоговая прибыль" not in html
+        assert "Внесена вручную" not in html
+        if amount_label:
+            assert f"<strong>{amount_label}</strong>" not in html
 
 
 @pytest.mark.django_db

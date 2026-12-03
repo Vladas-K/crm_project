@@ -2487,37 +2487,45 @@ class EventRiskDeleteView(SystemAccessMixin, SuccessMessageMixin, DeleteView):
         return event_return_url(self.request, self.object.event.pk, 'risks')
 
 
-class EventOutcomeCreateView(EventManagementMixin, FinanceFormMixin, EventScopedFormMixin, CRUDContextMixin, SuccessMessageMixin, CreateView):
-    """Добавляет итоги к мероприятию."""
-
+class EventOutcomeFormView(EventManagementMixin, FinanceFormMixin, EventScopedFormMixin, CRUDContextMixin, SuccessMessageMixin):
     model = EventOutcome
     form_class = EventOutcomeForm
-    template_name = "core/object_form.html"
+    template_name = "core/outcome_form.html"
     return_tab = "outcome"
-    page_title = "Итоги мероприятия"
-    success_message = "Итоги мероприятия сохранены."
     success_url = reverse_lazy("core:events")
     cancel_url = reverse_lazy("core:events")
 
+    def get_return_tab(self):
+        return self.return_tab
 
-class EventOutcomeUpdateView(EventManagementMixin, FinanceFormMixin, EventScopedFormMixin, CRUDContextMixin, SuccessMessageMixin, UpdateView):
-    """Редактирует итоги мероприятия."""
 
-    model = EventOutcome
-    form_class = EventOutcomeForm
-    template_name = "core/object_form.html"
-    return_tab = "outcome"
+class EventOutcomeCreateView(EventOutcomeFormView, CreateView):
+    page_title = "Добавить итоги мероприятия"
+    success_message = "Итоги мероприятия сохранены."
+
+
+class EventOutcomeUpdateView(EventOutcomeFormView, UpdateView):
     page_title = "Редактирование итогов"
     success_message = "Итоги мероприятия обновлены."
-    success_url = reverse_lazy("core:events")
-    cancel_url = reverse_lazy("core:events")
 
 
-class EventOutcomeDeleteView(SystemAccessMixin, DeleteView):
+class EventOutcomeDeleteView(SystemAccessMixin, SuccessMessageMixin, DeleteView):
     """Удаляет итоги мероприятия после подтверждения."""
 
     model = EventOutcome
     template_name = "core/object_confirm_delete.html"
+    http_method_names = ["get", "post", "head", "options"]
+    success_message = "Итоги мероприятия удалены."
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            page_title="Удаление итогов мероприятия",
+            parent_event=self.object.event,
+            cancel_url=self.get_success_url(),
+            event_filters=event_filter_context(self.request),
+        )
+        return context
 
     def get_success_url(self):
         """Возвращает пользователя на вкладку итогов после удаления."""

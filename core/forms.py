@@ -853,8 +853,34 @@ class EventOutcomeForm(FinancialFieldsFormMixin, BootstrapModelForm):
             "client_feedback": forms.Textarea(attrs={"rows": 3}),
             "lessons_learned": forms.Textarea(attrs={"rows": 3}),
             "media_links": forms.Textarea(attrs={"rows": 3, "placeholder": "https://..."}),
-            "project_rating": forms.NumberInput(attrs={"min": 0, "max": 5}),
+            "project_rating": forms.Select(choices=[(0, "Без оценки")] + [(rating, f"{rating} из 5") for rating in range(1, 6)]),
         }
+        labels = {
+            "lessons_learned": "Выводы команды",
+            "media_links": "Ссылки на фото и видео",
+            "final_profit": "Итоговая прибыль, ₽",
+        }
+        help_texts = {
+            "client_feedback": "Что клиент отметил после мероприятия.",
+            "lessons_learned": "Что стоит повторить или изменить в следующем проекте.",
+            "media_links": "Добавляйте полные ссылки с https:// или http://, по одной на строку.",
+            "final_profit": "Сумма по итогам проекта, которую вы вносите вручную. Убыток можно указать со знаком минус.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["event"].disabled = True
+
+    def __getitem__(self, name):
+        field = super().__getitem__(name)
+        described_by = [f"{field.auto_id}_helptext"] if field.help_text else []
+        if field.errors:
+            field.field.widget.attrs["aria-invalid"] = "true"
+            described_by.append(f"{field.auto_id}_error")
+        if described_by:
+            field.field.widget.attrs["aria-describedby"] = " ".join(described_by)
+        return field
 
 
 class EventExpenseForm(BootstrapModelForm):

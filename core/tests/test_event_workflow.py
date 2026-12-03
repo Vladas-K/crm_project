@@ -286,35 +286,45 @@ def test_nested_outcome_create_returns_to_outcome_tab(client, django_user_model,
 
 @pytest.mark.django_db
 def test_nested_outcome_update_returns_to_outcome_tab(client, django_user_model, crm_objects):
-    """Редактирование итогов из карточки мероприятия возвращает на вкладку итогов."""
+    """Мероприятие закреплено, сохранение и отмена возвращают во вкладку итогов с фильтрами."""
     login_user(client, django_user_model, can_view_finance=True)
+    event = crm_objects["event"]
+    other_event = type(event).objects.create(client=event.client, date=event.date)
     outcome = EventOutcome.objects.create(
-        event=crm_objects["event"],
+        event=event,
         client_feedback="Хорошая работа",
         final_profit=90000,
         lessons_learned="Согласовывать тайминг заранее",
         project_rating=4,
     )
+    url = reverse("core:event_outcome_update", args=[outcome.pk])
+    filters = "task_filter=overdue"
+    expected_return = f"{reverse('core:event_detail', args=[event.pk])}?tab=outcome&{filters}#event-tabs"
+    response = client.get(url, {"event_filters": filters})
+    assert response.context["form"].fields["event"].disabled
+    assert response.context["cancel_url"] == expected_return
 
     response = client.post(
-        f"{reverse('core:event_outcome_update', kwargs={'pk': outcome.pk})}?return_tab=outcome",
+        url,
         {
-            "event": outcome.event.pk,
+            "event": other_event.pk,
             "client_feedback": "Клиент рекомендовал нас партнёрам",
             "final_profit": "110000.00",
             "lessons_learned": "Сохранить текущий процесс согласований",
             "media_links": "https://example.com/final-materials",
             "project_rating": "5",
-            "return_tab": "outcome",
+            "event_filters": filters,
+            "return_tab": "tasks",
         },
     )
     outcome.refresh_from_db()
 
+    assert outcome.event_id == event.pk
     assert outcome.client_feedback == "Клиент рекомендовал нас партнёрам"
     assert outcome.final_profit == Decimal("110000.00")
     assert outcome.project_rating == 5
     assert response.status_code == 302
-    assert response.url == f"{reverse('core:event_detail', kwargs={'pk': outcome.event.pk})}?tab=outcome#event-tabs"
+    assert response.url == expected_return
 
 
 @pytest.mark.django_db
@@ -330,11 +340,44 @@ def test_outcome_delete_returns_to_outcome_tab(client, django_user_model, crm_ob
     client.force_login(user)
     outcome = EventOutcome.objects.create(event=crm_objects["event"], project_rating=4)
 
-    response = client.post(reverse("core:event_outcome_delete", kwargs={"pk": outcome.pk}))
+    url = reverse("core:event_outcome_delete", args=[outcome.pk])
+    filters = "task_filter=overdue"
+    expected_return = f"{reverse('core:event_detail', args=[outcome.event_id])}?tab=outcome&{filters}#event-tabs"
+    confirmation = client.get(url, {"event_filters": filters})
+    assert confirmation.context["cancel_url"] == expected_return
+    assert EventOutcome.objects.filter(pk=outcome.pk).exists()
 
+    response = client.post(url, {"event_filters": filters})
     assert not EventOutcome.objects.filter(pk=outcome.pk).exists()
     assert response.status_code == 302
-    assert response.url == f"{reverse('core:event_detail', kwargs={'pk': crm_objects['event'].pk})}?tab=outcome#event-tabs"
+    assert response.url == expected_return
+
+
+@pytest.mark.django_db
+def test_outcome_shows_web_links_separately_and_preserves_notes(client, django_user_model, crm_objects):
+    login_user(client, django_user_model)
+    event = crm_objects["event"]
+    EventOutcome.objects.create(
+        event=event,
+        client_feedback="Отметили площадку\nПоблагодарили команду",
+        media_links=(
+            "https://example.com/photos?album=1&team=2\n\n"
+            "  http://example.com/video\n"
+            " ftp://example.com/old\n"
+            "Съёмка <у подрядчика>"
+        ),
+    )
+
+    response = client.get(reverse("core:event_detail", args=[event.pk]), {"tab": "outcome"})
+
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert 'href="https://example.com/photos?album=1&amp;team=2"' in html
+    assert 'href="http://example.com/video"' in html
+    assert 'href="ftp://example.com/old"' not in html
+    assert "ftp://example.com/old</li>" in html
+    assert "Съёмка &lt;у подрядчика&gt;" in html
+    assert "Отметили площадку<br>Поблагодарили команду" in html
 
 
 @pytest.mark.django_db

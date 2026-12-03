@@ -995,6 +995,23 @@ class EventOutcome(models.Model):
     def __str__(self) -> str:
         return f"Итоги: {self.event}"
 
+    @property
+    def media_entries(self):
+        """Оставляет прежние текстовые заметки и отличает их от веб-ссылок."""
+        validate_link = URLValidator(schemes=["http", "https"])
+        entries = []
+        for line in self.media_links.splitlines():
+            value = line.strip()
+            if not value:
+                continue
+            try:
+                validate_link(value)
+            except ValidationError:
+                entries.append((value, False))
+            else:
+                entries.append((value, True))
+        return entries
+
     def clean(self) -> None:
         """Проверяет, что оценка проекта находится в диапазоне от 0 до 5."""
 
