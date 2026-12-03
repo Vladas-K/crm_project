@@ -977,6 +977,13 @@ class EventDetailView(CRMLoginRequiredMixin, DetailView):
     template_name = "core/event_detail.html"
     context_object_name = "event"
 
+    def get_communication_filters(self, selected_filters):
+        path = reverse("core:event_detail", args=[self.object.pk])
+        params = {"tab": "communications", **selected_filters}
+        for value, label in (("all", "Все"), ("call", "Звонки"), ("message", "Сообщения"), ("meeting", "Встречи")):
+            query = urlencode({**params, "communication_filter": value})
+            yield {"value": value, "label": label, "url": f"{path}?{query}#event-tabs"}
+
     def get_queryset(self):
         """Загружает мероприятие вместе со связанными блоками для карточки."""
 
@@ -1021,7 +1028,8 @@ class EventDetailView(CRMLoginRequiredMixin, DetailView):
         task_filter = self.request.GET.get("task_filter", "all")
         expense_filter = self.request.GET.get("expense_filter", "all")
         vendor_filter = self.request.GET.get("vendor_filter", "all")
-        communication_filter = self.request.GET.get("communication_filter", "all")
+        selected_filters = event_filter_params(self.request.GET)
+        communication_filter = selected_filters.get("communication_filter", "all")
         document_filter = self.request.GET.get("document_filter", "all")
 
         tasks = self.object.tasks.select_related("responsible").all()
@@ -1030,7 +1038,7 @@ class EventDetailView(CRMLoginRequiredMixin, DetailView):
         outcome = getattr(self.object, "outcome", None)
         expenses = self.object.expenses.all()
         event_vendors = self.object.event_vendors.select_related("vendor").all()
-        communications = self.object.communications.select_related("manager").all()
+        communications = self.object.communications.select_related("manager").order_by("-date", "-pk")
         documents = self.object.documents.all()
 
         if task_filter == "open":
@@ -1052,7 +1060,8 @@ class EventDetailView(CRMLoginRequiredMixin, DetailView):
         if document_filter in {choice[0] for choice in EventDocument.Status.choices}:
             documents = documents.filter(status=document_filter)
 
-        selected_filters = event_filter_params(self.request.GET)
+        if active_tab == "communications":
+            context["communication_filters"] = self.get_communication_filters(selected_filters)
         context["event_filters"] = urlencode(selected_filters)
         context["event_filter_prefix"] = urlencode(selected_filters) + "&" if selected_filters else ""
         context["today"] = today
@@ -2734,12 +2743,20 @@ class EventCommunicationCreateView(EventManagementMixin, EventScopedFormMixin, C
 
     model = EventCommunication
     form_class = EventCommunicationForm
-    template_name = "core/object_form.html"
+    template_name = "core/communication_form.html"
     return_tab = "communications"
     page_title = "Новая коммуникация"
     success_message = "Коммуникация добавлена."
     success_url = reverse_lazy("core:events")
     cancel_url = reverse_lazy("core:events")
+
+    def get_initial(self):
+        initial = super().get_initial()
+        initial["date"] = timezone.localtime().replace(second=0, microsecond=0)
+        filters = parse_qs(event_filter_context(self.request))
+        if "communication_filter" in filters:
+            initial["communication_type"] = filters["communication_filter"][0]
+        return initial
 
 
 class EventCommunicationUpdateView(EventManagementMixin, EventScopedFormMixin, CRUDContextMixin, SuccessMessageMixin, UpdateView):
@@ -2747,7 +2764,7 @@ class EventCommunicationUpdateView(EventManagementMixin, EventScopedFormMixin, C
 
     model = EventCommunication
     form_class = EventCommunicationForm
-    template_name = "core/object_form.html"
+    template_name = "core/communication_form.html"
     return_tab = "communications"
     page_title = "Редактирование коммуникации"
     success_message = "Коммуникация обновлена."

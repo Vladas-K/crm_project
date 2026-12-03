@@ -399,36 +399,38 @@
         <div class="premium-panel__header">
             <div>
                 <h2 class="premium-panel__title">Коммуникации</h2>
-                <p class="premium-panel__subtitle">История касаний и обсуждений по проекту.</p>
+                <p class="premium-panel__subtitle">История звонков, сообщений и встреч по мероприятию.</p>
             </div>
-            {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_communication_create' event.pk %}?return_tab=communications{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="btn btn-sm btn-primary">Добавить</a>{% endif %}
+            {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_communication_create' event.pk %}?return_tab=communications{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="btn btn-sm btn-primary">Добавить запись</a>{% endif %}
         </div>
-        <div class="event-filter mb-3">
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=communications&amp;communication_filter=all#event-tabs" class="event-filter__link{% if communication_filter == 'all' %} event-filter__link--active{% endif %}">Все</a>
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=communications&communication_filter=call#event-tabs" class="event-filter__link{% if communication_filter == 'call' %} event-filter__link--active{% endif %}">Звонки</a>
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=communications&communication_filter=message#event-tabs" class="event-filter__link{% if communication_filter == 'message' %} event-filter__link--active{% endif %}">Сообщения</a>
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=communications&communication_filter=meeting#event-tabs" class="event-filter__link{% if communication_filter == 'meeting' %} event-filter__link--active{% endif %}">Встречи</a>
-        </div>
+        <nav class="event-filter communication-filters mb-3" aria-label="Тип общения">
+            {% for option in communication_filters %}
+                <a href="{{ option.url }}" class="event-filter__link{% if communication_filter == option.value %} event-filter__link--active{% endif %}"{% if communication_filter == option.value %} aria-current="true"{% endif %}>{{ option.label }}</a>
+            {% endfor %}
+        </nav>
         <div class="premium-list premium-list--flat premium-list--communications">
             {% for communication in detail_communications %}
                 <div class="premium-list__row premium-list__row--flat premium-list__row--communication">
-                    <div>
-                        <div class="fw-semibold"><span class="event-chip event-chip--soft">{{ communication.get_communication_type_display }}</span></div>
-                        <div class="text-secondary small">
-                            {{ communication.date|date:"d.m.Y H:i" }}
-                            {% if communication.manager %} • {{ communication.manager }}{% endif %}
+                    <div class="communication-row__content">
+                        <div class="communication-row__meta">
+                            <span class="event-chip event-chip--soft">{{ communication.get_communication_type_display }}</span>
+                            <time datetime="{{ communication.date|date:'c' }}">{{ communication.date|date:"d.m.Y, H:i" }}</time>
+                            {% if communication.manager %}<span>{{ communication.manager.get_full_name|default:communication.manager.username }}</span>{% endif %}
                         </div>
+                        <div class="communication-row__comment{% if not communication.comment %} text-secondary{% endif %}">{{ communication.comment|default:"Без комментария"|linebreaksbr }}</div>
                     </div>
-                    <div class="premium-list__meta">
-                        {{ communication.comment|default:"Без комментария" }}
-                        <div class="mt-2">
-                            {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_communication_update' communication.pk %}?return_tab=communications{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="panel-action-link">Изменить</a>{% endif %}
-                            {% if crm_permissions.can_manage_events %}<a href="{% url 'core:event_communication_delete' communication.pk %}?return_tab=communications{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="panel-action-link panel-action-link--danger">Удалить</a>{% endif %}
-                        </div>
-                    </div>
+                    {% if crm_permissions.can_manage_events %}
+                        <details class="item-action-menu">
+                            <summary aria-label="Действия: {{ communication.get_communication_type_display }}, {{ communication.date|date:'d.m.Y H:i' }}"><span aria-hidden="true">•••</span></summary>
+                            <div class="item-action-menu__popover">
+                                <a href="{% url 'core:event_communication_update' communication.pk %}?return_tab=communications{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}">Изменить</a>
+                                <a href="{% url 'core:event_communication_delete' communication.pk %}?return_tab=communications{% if event_filters %}&amp;event_filters={{ event_filters|urlencode }}{% endif %}" class="item-action-menu__danger">Удалить</a>
+                            </div>
+                        </details>
+                    {% endif %}
                 </div>
             {% empty %}
-                <p class="text-secondary mb-0">Коммуникаций с таким фильтром нет.</p>
+                <p class="text-secondary mb-0">{% if communication_filter == 'all' %}Записей пока нет.{% else %}Записей этого типа пока нет.{% endif %}</p>
             {% endfor %}
         </div>
     {% elif active_tab == "documents" %}

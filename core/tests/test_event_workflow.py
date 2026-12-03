@@ -1,6 +1,10 @@
 import pytest
+from datetime import datetime
 from decimal import Decimal
+from urllib.parse import parse_qs, urlsplit
+
 from django.urls import reverse
+from django.utils import timezone
 
 from core.models import (
     CRMRole,
@@ -596,25 +600,33 @@ def test_nested_communication_create_returns_to_communications_tab(client, djang
     """Создание коммуникации из карточки мероприятия возвращает на вкладку коммуникаций."""
     user = login_user(client, django_user_model)
     event = crm_objects["event"]
+    other_event = type(event).objects.create(client=event.client, date=event.date)
+    url = reverse('core:event_communication_create', kwargs={'event_pk': event.pk})
+    filters = "task_filter=overdue&communication_filter=meeting"
+    response = client.get(url, {"event_filters": filters})
+    initial = response.context["form"].initial
+    assert initial["communication_type"] == EventCommunication.Type.MEETING
+    assert abs((initial["date"] - timezone.now()).total_seconds()) < 61
 
     response = client.post(
-        f"{reverse('core:event_communication_create', kwargs={'event_pk': event.pk})}?return_tab=communications",
+        url,
         {
-            "event": event.pk,
+            "event": other_event.pk,
             "communication_type": EventCommunication.Type.MEETING,
-            "date": "2026-08-09 14:30",
+            "date": "2026-08-09T14:30",
             "comment": "Встреча с клиентом по финальным деталям",
             "manager": user.pk,
-            "return_tab": "communications",
+            "event_filters": filters,
         },
     )
     communication = event.communications.get(comment="Встреча с клиентом по финальным деталям")
 
     assert communication.event == event
     assert communication.communication_type == EventCommunication.Type.MEETING
+    assert communication.date == timezone.make_aware(datetime(2026, 8, 9, 14, 30))
     assert communication.manager == user
     assert response.status_code == 302
-    assert response.url == f"{reverse('core:event_detail', kwargs={'pk': event.pk})}?tab=communications#event-tabs"
+    assert response.url == f"{reverse('core:event_detail', args=[event.pk])}?tab=communications&{filters}#event-tabs"
 
 
 @pytest.mark.django_db
@@ -622,11 +634,13 @@ def test_nested_communication_update_returns_to_communications_tab(client, djang
     """Редактирование коммуникации из карточки мероприятия возвращает на вкладку коммуникаций."""
     user = login_user(client, django_user_model)
     communication = crm_objects["communication"]
+    event = communication.event
+    other_event = type(event).objects.create(client=event.client, date=event.date)
 
     response = client.post(
         f"{reverse('core:event_communication_update', kwargs={'pk': communication.pk})}?return_tab=communications",
         {
-            "event": communication.event.pk,
+            "event": other_event.pk,
             "communication_type": EventCommunication.Type.MESSAGE,
             "date": "2026-08-09 16:00",
             "comment": "Отправлены обновлённые материалы",
@@ -636,11 +650,59 @@ def test_nested_communication_update_returns_to_communications_tab(client, djang
     )
     communication.refresh_from_db()
 
+    assert communication.event_id == event.pk
     assert communication.communication_type == EventCommunication.Type.MESSAGE
     assert communication.comment == "Отправлены обновлённые материалы"
     assert communication.manager == user
     assert response.status_code == 302
     assert response.url == f"{reverse('core:event_detail', kwargs={'pk': communication.event.pk})}?tab=communications#event-tabs"
+
+
+@pytest.mark.django_db
+def test_communication_staff_choices_preserve_existing_inactive_staff(client, django_user_model, crm_objects):
+    login_user(client, django_user_model)
+    communication = crm_objects["communication"]
+    previous_staff = django_user_model.objects.create_user(username="previous_staff", is_active=False)
+    outside_user = django_user_model.objects.create_user(username="outside_crm")
+    communication.manager = previous_staff
+    communication.save(update_fields=["manager"])
+    url = reverse("core:event_communication_update", args=[communication.pk])
+    values = {"communication_type": "call", "date": "2026-10-12T10:15", "comment": "Согласовали монтаж"}
+
+    invalid = client.post(url, {**values, "manager": outside_user.pk, "date": "2026-02-31T10:15"})
+    assert set(invalid.context["form"].errors) == {"date", "manager"}
+    assert 'aria-describedby="id_date_error"' in invalid.content.decode()
+    assert invalid.context["form"]["comment"].value() == values["comment"]
+    assert client.post(url, {**values, "manager": previous_staff.pk}).status_code == 302
+    communication.refresh_from_db()
+    assert communication.manager_id == previous_staff.pk
+    assert client.post(url, {**values, "manager": ""}).status_code == 302
+    communication.refresh_from_db()
+    assert communication.manager_id is None
+
+
+@pytest.mark.django_db
+def test_communication_filter_links_replace_type_and_keep_other_filters(client, django_user_model, crm_objects):
+    user = login_user(client, django_user_model, can_manage_events=False)
+    user.first_name = "Анна"
+    user.last_name = "Орлова"
+    user.save(update_fields=["first_name", "last_name"])
+    communication = crm_objects["communication"]
+    communication.manager = user
+    communication.comment = "Звонок\nСогласовали время"
+    communication.save(update_fields=["manager", "comment"])
+    event = communication.event
+    url = reverse("core:event_detail", args=[event.pk])
+    filters = {"tab": "communications", "communication_filter": "call", "task_filter": "overdue"}
+    response = client.get(url, filters)
+    html = response.content.decode()
+    assert "Анна Орлова" in html and "Звонок<br>Согласовали время" in html
+    assert reverse("core:event_communication_update", args=[communication.pk]) not in html
+    for option in response.context["communication_filters"]:
+        assert parse_qs(urlsplit(option["url"]).query) == {
+            "tab": ["communications"], "communication_filter": [option["value"]], "task_filter": ["overdue"],
+        }
+    assert client.get(url, {**filters, "communication_filter": "invalid"}).context["communication_filter"] == "all"
 
 
 @pytest.mark.django_db

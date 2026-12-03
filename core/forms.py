@@ -973,12 +973,32 @@ class EventCommunicationForm(BootstrapModelForm):
         fields = ["event", "communication_type", "date", "comment", "manager"]
         widgets = {
             "date": forms.DateTimeInput(),
-            "comment": forms.Textarea(attrs={"rows": 4}),
+            "comment": forms.Textarea(attrs={"rows": 4, "placeholder": "Например, согласовали время монтажа"}),
         }
+        labels = {"communication_type": "Тип общения", "date": "Дата и время", "manager": "Сотрудник"}
+        help_texts = {"comment": "Запишите, что обсудили, о чём договорились и что нужно сделать дальше."}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["manager"].queryset = User.objects.order_by("username")
+        staff_choices = Q(is_active=True, crm_profile__isnull=False)
+        if self.instance.pk:
+            self.fields["event"].disabled = True
+            if self.instance.manager_id:
+                staff_choices |= Q(pk=self.instance.manager_id)
+        manager = self.fields["manager"]
+        manager.queryset = User.objects.filter(staff_choices).order_by("username")
+        manager.empty_label = "Без сотрудника"
+        manager.label_from_instance = lambda user: user.get_full_name() or user.get_username()
+
+    def __getitem__(self, name):
+        field = super().__getitem__(name)
+        described_by = [f"{field.auto_id}_helptext"] if field.help_text else []
+        if field.errors:
+            field.field.widget.attrs["aria-invalid"] = "true"
+            described_by.append(f"{field.auto_id}_error")
+        if described_by:
+            field.field.widget.attrs["aria-describedby"] = " ".join(described_by)
+        return field
 
 
 class EventDocumentForm(BootstrapModelForm):

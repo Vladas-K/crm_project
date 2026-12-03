@@ -4280,6 +4280,19 @@ a.lead-profile-contact:focus {
 /* Expense entry uses the shared structured form. */
 .expense-form-shell { max-width: 56rem; }
 .timeline-form-shell { max-width: 56rem; }
+.communication-form-shell { max-width: 56rem; }
+.communication-form-shell .workspace-page-header { margin-bottom: .25rem; }
+.premium-list__row--communication .communication-row__content { min-width: 0; overflow-wrap: anywhere; }
+.communication-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; color: var(--crm-muted); font-size: .85rem; }
+.communication-row__meta time { font-variant-numeric: tabular-nums; }
+.communication-row__comment { margin-top: .55rem; line-height: 1.55; }
+.premium-list--communications .item-action-menu { flex: 0 0 auto; align-self: flex-start; }
+@media (max-width: 767.98px) {
+    .communication-form-shell .form-control, .communication-form-shell .form-select { font-size: 16px; min-height: 44px; }
+    .event-workspace .premium-list__row--communication { flex-direction: row; }
+    .communication-filters .event-filter__link, .premium-list--communications .item-action-menu > summary { min-height: 44px; }
+    .premium-list--communications .item-action-menu > summary { min-width: 44px; }
+}
 .risk-form-shell { max-width: 56rem; }
 .risk-form-shell .workspace-page-header { margin-bottom: .25rem; }
 .event-risk-list .premium-list__row--risk { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 1.25rem; }
