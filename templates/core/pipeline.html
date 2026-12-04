@@ -79,7 +79,7 @@
 {% if has_filters and not filtered_count %}<p class="pipeline-search-empty" role="status">По выбранным условиям лиды не найдены. Измените фильтры или сбросьте их.</p>{% endif %}
 <div class="pipeline-board" aria-label="Лиды по этапам продаж">
     {% for group in pipeline_groups %}
-        <section class="pipeline-stage{% if not group.stage %} pipeline-stage--unassigned{% elif group.stage.is_lost %} pipeline-stage--lost{% endif %}">
+        <section class="pipeline-stage{% if not group.stage %} pipeline-stage--unassigned{% elif group.stage.is_lost %} pipeline-stage--lost{% endif %}{% if not group.total %} pipeline-stage--empty{% endif %}">
             <div class="pipeline-stage__header">
                 <div class="pipeline-stage__heading">
                     <h2>{{ group.name }}</h2>
@@ -112,14 +112,16 @@
                                 </details>
                             {% endif %}
                         </div>
-                        <div class="lead-card__contacts pipeline-lead-card__contacts">
+                        <div class="lead-card__contacts pipeline-lead-card__contacts card-desktop-only">
                             {% if lead.phone %}<a href="tel:{{ lead.phone }}">{{ lead.phone }}</a>{% endif %}
                             {% if lead.email %}<a href="mailto:{{ lead.email }}">{{ lead.email }}</a>{% endif %}
                             {% if not lead.phone and not lead.email %}<span>Контакт не указан</span>{% endif %}
                         </div>
-                        <p class="pipeline-lead-card__manager">{% if lead.manager %}{{ lead.manager.get_full_name|default:lead.manager.get_username }}{% else %}Без менеджера{% endif %}</p>
-                        <span class="lead-card__created">Создан {{ lead.created_at|date:'d.m.Y' }}</span>
-                        {% if lead.needs_response %}<span class="lead-attention-chip lead-attention-chip--danger">Требует ответа</span>{% elif lead.last_contact_at %}<span class="pipeline-lead-card__responded">Первый контакт состоялся</span>{% endif %}
+                        <div class="pipeline-lead-card__meta">
+                            <p class="pipeline-lead-card__manager">{% if lead.manager %}{{ lead.manager.get_full_name|default:lead.manager.get_username }}{% else %}Без менеджера{% endif %}</p>
+                            <span class="lead-card__created card-desktop-only">Создан {{ lead.created_at|date:'d.m.Y' }}</span>
+                            {% if lead.needs_response %}<span class="lead-attention-chip lead-attention-chip--danger">Требует ответа</span>{% elif lead.last_contact_at %}<span class="pipeline-lead-card__responded card-desktop-only">Первый контакт состоялся</span>{% endif %}
+                        </div>
                     </article>
                 {% empty %}<p class="pipeline-stage__empty">{% if has_filters %}По фильтрам лидов нет{% else %}На этапе пока нет лидов{% endif %}</p>{% endfor %}
             </div>

@@ -3106,10 +3106,6 @@ a.lead-profile-contact:focus {
         grid-template-columns: 1fr;
     }
 
-    .lead-card {
-        grid-template-columns: 1fr;
-    }
-
     .lead-profile-header {
         align-items: stretch;
         flex-direction: column;
@@ -3463,10 +3459,46 @@ a.lead-profile-contact:focus {
     .client-directory .client-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .client-directory .lead-directory__head { display: none; }
 }
+@media (min-width: 768px) {
+    .card-mobile-only { display: none; }
+}
 @media (max-width: 767.98px) {
-    .client-filter-grid,
-    .client-directory .client-card { grid-template-columns: 1fr; }
+    .client-filter-grid { grid-template-columns: 1fr; }
     .client-pagination .btn { padding: 0.5rem 0.8rem; }
+
+    .lead-directory__list > .lead-card {
+        grid-template-columns: fit-content(55%) minmax(0, 1fr);
+        align-items: center;
+        gap: 0.45rem 0.65rem;
+        padding: 0.8rem 0.95rem;
+    }
+
+    .lead-directory__list > .lead-card:has(.lead-card__actions) { padding-inline-end: 4.15rem; }
+    .lead-card__actions { top: 0.65rem; right: 0.75rem; }
+    .lead-card__identity,
+    .lead-card__attention,
+    .client-card__manager--wide { grid-column: 1 / -1; }
+    .lead-card__mobile-label,
+    .lead-directory .card-desktop-only { display: none; }
+
+    .lead-card .lead-card__name,
+    .lead-card__manager strong,
+    .lead-card__stage .event-chip {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .lead-card__stage .event-chip { max-width: 100%; }
+    .lead-card__manager strong { font-weight: 500; }
+    .lead-card__contacts a {
+        display: block;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0.65rem 0;
+        color: #365a83;
+        font-size: 0.875rem;
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+    }
 }
 
 /* Pipeline: shared directory controls and a compact overview of sales stages. */
@@ -3543,6 +3575,20 @@ a.lead-profile-contact:focus {
 }
 @media (max-width: 767.98px) {
     .pipeline-filter-grid, .pipeline-board { grid-template-columns: 1fr; }
+    .pipeline-board { gap: 0.75rem; }
+    .pipeline-stage { padding: 0.8rem; }
+    .pipeline-stage__header,
+    .pipeline-lead-card__header { align-items: center; }
+    .pipeline-stage--empty > .pipeline-stage__probability,
+    .pipeline-stage--empty > .pipeline-stage__leads,
+    .pipeline-board .card-desktop-only { display: none; }
+    .pipeline-stage__header > .item-action-menu { flex-shrink: 0; }
+    .pipeline-lead-card { padding: 0.6rem 0.8rem; }
+    .pipeline-lead-card__header .lead-card__name { font-size: 1rem; white-space: normal; overflow-wrap: anywhere; }
+    .pipeline-lead-card__header .item-action-menu { margin-top: 0; }
+    .pipeline-lead-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
+    .pipeline-lead-card__manager,
+    .pipeline-lead-card__meta .lead-attention-chip { margin: 0; }
     .pipeline-stage-form__grid { grid-template-columns: 1fr; }
     .pipeline-stage-form__actions .btn { flex: 1; }
     .workspace-page-header__content { gap: 0.75rem; }
@@ -3551,6 +3597,13 @@ a.lead-profile-contact:focus {
     .pipeline-summary__item { padding: 0.5rem 0.65rem; }
     .pipeline-summary__item span { min-height: 2.8em; font-size: 0.7rem; }
     .pipeline-summary__item strong { font-size: 1.45rem; }
+
+    .lead-directory .item-action-menu summary,
+    .pipeline-board .item-action-menu summary { width: 44px; height: 44px; }
+    .lead-directory .item-action-menu__popover a,
+    .pipeline-board .item-action-menu__popover a { display: flex; min-height: 44px; align-items: center; }
+    .lead-card:has(.item-action-menu[open]),
+    .pipeline-lead-card:has(.item-action-menu[open]) { position: relative; z-index: 4; }
 }
 
 /* Каталог мероприятий: сроки и готовность проектов. */

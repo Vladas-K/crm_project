@@ -62,9 +62,11 @@ def test_client_profile_contains_contacts_context_and_events_without_edit_access
 
 def test_client_list_keeps_structured_contacts_visible_over_notes(client, viewer):
     item = Client.objects.create(name='Контакты', phone='+79991112233', email='main@example.com', contacts='Длинная заметка вместо контактов', telegram='@person')
+    Client.objects.create(name='Только почта', email='email-only@example.com')
     html = client.get(reverse('core:clients')).content.decode()
     assert 'href="tel:+79991112233"' in html
-    assert 'href="mailto:main@example.com"' in html
+    assert '<a href="mailto:main@example.com" class="card-desktop-only">' in html
+    assert '<a href="mailto:email-only@example.com">' in html
     assert 'href="https://t.me/person"' in html
     assert item.contacts not in html
     assert reverse('core:client_detail', args=[item.pk]) in html

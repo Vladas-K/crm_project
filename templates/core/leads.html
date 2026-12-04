@@ -134,14 +134,17 @@
                 <div class="lead-card__identity">
                     <span class="lead-card__mobile-label">Лид</span>
                     <a href="{% url 'core:lead_detail' lead.pk %}" class="lead-card__name">{{ lead.name }}</a>
-                    <div class="lead-card__contacts">
-                        {% if lead.phone %}<a href="tel:{{ lead.phone }}">{{ lead.phone }}</a>{% endif %}
-                        {% if not lead.phone %}<span>Телефон не указан</span>{% endif %}
+                    <div class="lead-card__contacts{% if not lead.phone and not lead.email %} card-desktop-only{% endif %}">
+                        {% if lead.phone %}<a href="tel:{{ lead.phone }}">{{ lead.phone }}</a>
+                        {% else %}
+                            <span class="card-desktop-only">Телефон не указан</span>
+                            {% if lead.email %}<a href="mailto:{{ lead.email }}" class="card-mobile-only">{{ lead.email }}</a>{% endif %}
+                        {% endif %}
                     </div>
-                    <span class="lead-card__created">Создан {{ lead.created_at|date:"d.m.Y H:i" }}</span>
+                    <span class="lead-card__created card-desktop-only">Создан {{ lead.created_at|date:"d.m.Y H:i" }}</span>
                 </div>
 
-                <div class="lead-card__context">
+                <div class="lead-card__context card-desktop-only">
                     <span class="lead-card__mobile-label">Источник и формат</span>
                     <div class="lead-card__source">
                         {% include "core/partials/lead_source_icon.html" with source=lead.source compact=True %}
@@ -163,11 +166,11 @@
                             <span class="event-chip event-chip--soft">{{ lead.stage }}</span>
                         {% endif %}
                     {% else %}
-                        <span class="lead-card__empty">Не указан</span>
+                        <span class="lead-card__empty">Без этапа</span>
                     {% endif %}
                 </div>
 
-                <div class="lead-card__probability">
+                <div class="lead-card__probability card-desktop-only">
                     <span class="lead-card__mobile-label">Вероятность</span>
                     <strong>{{ lead.probability }}%</strong>
                     <span class="lead-probability-bar" style="--lead-probability: {{ lead.probability }}%"><span></span></span>
@@ -178,20 +181,20 @@
                     {% if lead.manager %}
                         {% if lead.manager.get_full_name %}
                             <strong>{{ lead.manager.get_full_name }}</strong>
-                            <span>@{{ lead.manager.get_username }}</span>
+                            <span class="card-desktop-only">@{{ lead.manager.get_username }}</span>
                         {% else %}
                             <strong>@{{ lead.manager.get_username }}</strong>
                         {% endif %}
                     {% else %}
-                        <span class="lead-card__empty">Не назначен</span>
+                        <span class="lead-card__empty">Без менеджера</span>
                     {% endif %}
                 </div>
 
-                <div class="lead-card__attention">
+                <div class="lead-card__attention{% if not lead.needs_response %} card-desktop-only{% endif %}">
                     <span class="lead-card__mobile-label">Реакция</span>
                     {% if lead.needs_response %}
                         <span class="lead-attention-chip lead-attention-chip--danger">Требует ответа</span>
-                        <small>Более 24 часов</small>
+                        <small class="card-desktop-only">Более 24 часов</small>
                     {% elif lead.last_contact_at %}
                         <span class="lead-attention-chip lead-attention-chip--success">Ответ получен</span>
                         <small>{{ lead.last_contact_at|date:"d.m.Y H:i" }}</small>
@@ -201,8 +204,8 @@
                     {% endif %}
                 </div>
 
-                <div class="lead-card__actions">
-                    {% if crm_permissions.can_manage_leads or crm_permissions.can_manage_system %}
+                {% if crm_permissions.can_manage_leads or crm_permissions.can_manage_system %}
+                    <div class="lead-card__actions">
                         <details class="item-action-menu">
                             <summary aria-label="Действия с лидом {{ lead.name }}"><span aria-hidden="true">•••</span></summary>
                             <div class="item-action-menu__popover">
@@ -211,8 +214,8 @@
                                 {% if crm_permissions.can_manage_system %}<a href="{% url 'core:lead_delete' lead.pk %}" class="item-action-menu__danger">Удалить</a>{% endif %}
                             </div>
                         </details>
-                    {% endif %}
-                </div>
+                    </div>
+                {% endif %}
             </article>
         {% empty %}
             <div class="lead-directory-empty">

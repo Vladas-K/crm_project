@@ -92,33 +92,33 @@
                 <div class="lead-card__identity">
                     <span class="lead-card__mobile-label">Клиент</span>
                     <a href="{% url 'core:client_detail' item.pk %}" class="lead-card__name">{{ item.name }}</a>
-                    <div class="lead-card__contacts client-card__contacts">
+                    <div class="lead-card__contacts client-card__contacts{% if not item.phone and not item.email %} card-desktop-only{% endif %}">
                         {% if item.phone %}<a href="tel:{{ item.phone }}">{{ item.phone }}</a>{% endif %}
-                        {% if item.email %}<a href="mailto:{{ item.email }}">{{ item.email }}</a>{% endif %}
+                        {% if item.email %}<a href="mailto:{{ item.email }}"{% if item.phone %} class="card-desktop-only"{% endif %}>{{ item.email }}</a>{% endif %}
                         {% if not item.phone and not item.email %}<span>Телефон и email не указаны</span>{% endif %}
                     </div>
-                    <div class="client-card__channels">
+                    <div class="client-card__channels card-desktop-only">
                         {% for contact in item.contact_items %}{% if contact.external %}
                             {% if contact.url %}<a href="{{ contact.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ contact.label }}: {{ contact.value }}" title="{{ contact.label }}: {{ contact.value }}">{% include 'core/partials/contact_icon.html' with kind=contact.kind compact=True %}</a>{% else %}<span title="{{ contact.label }}: {{ contact.value }}" aria-label="{{ contact.label }}: {{ contact.value }}">{% include 'core/partials/contact_icon.html' with kind=contact.kind compact=True %}</span>{% endif %}
                         {% endif %}{% endfor %}
                     </div>
-                    <span class="lead-card__created">Создан {{ item.created_at|date:'d.m.Y' }}</span>
+                    <span class="lead-card__created card-desktop-only">Создан {{ item.created_at|date:'d.m.Y' }}</span>
                 </div>
-                <div class="lead-card__context">
+                <div class="lead-card__context{% if item.segment != 'vip' %} card-desktop-only{% endif %}">
                     <span class="lead-card__mobile-label">Тип и сегмент</span>
-                    <strong>{{ item.get_client_type_display }}</strong>
+                    <strong class="card-desktop-only">{{ item.get_client_type_display }}</strong>
                     <span class="event-chip {% if item.segment == 'vip' %}event-chip--warning{% else %}event-chip--soft{% endif %} align-self-start">{{ item.get_segment_display }}</span>
                 </div>
-                <div class="lead-card__manager">
+                <div class="lead-card__manager{% if item.segment != 'vip' %} client-card__manager--wide{% endif %}">
                     <span class="lead-card__mobile-label">Ответственный</span>
-                    {% if item.manager %}<strong>{{ item.manager.get_full_name|default:item.manager.get_username }}</strong>{% else %}<span class="lead-card__empty">Не назначен</span>{% endif %}
+                    {% if item.manager %}<strong>{{ item.manager.get_full_name|default:item.manager.get_username }}</strong>{% else %}<span class="lead-card__empty">Без менеджера</span>{% endif %}
                 </div>
-                <div class="lead-card__context">
+                <div class="lead-card__context card-desktop-only">
                     <span class="lead-card__mobile-label">Мероприятия</span>
                     <strong>{{ item.events_count }}</strong><span class="lead-card__empty">в истории клиента</span>
                 </div>
-                <div class="lead-card__actions">
-                    {% if crm_permissions.can_manage_clients or crm_permissions.can_manage_system %}
+                {% if crm_permissions.can_manage_clients or crm_permissions.can_manage_system %}
+                    <div class="lead-card__actions">
                         <details class="item-action-menu">
                             <summary aria-label="Действия с клиентом {{ item.name }}"><span aria-hidden="true">•••</span></summary>
                             <div class="item-action-menu__popover">
@@ -127,8 +127,8 @@
                                 {% if crm_permissions.can_manage_system %}<a href="{% url 'core:client_delete' item.pk %}" class="item-action-menu__danger">Удалить</a>{% endif %}
                             </div>
                         </details>
-                    {% endif %}
-                </div>
+                    </div>
+                {% endif %}
             </article>
         {% empty %}
             <div class="lead-directory-empty">

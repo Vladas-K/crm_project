@@ -79,17 +79,22 @@ def test_lead_detail_actions_follow_permissions(client, django_user_model, crm_o
 
 @pytest.mark.django_db
 def test_lead_list_links_to_detail_page(client, django_user_model, crm_objects):
-    """Имя лида и компактное меню в каталоге ведут в карточку лида."""
+    """Имя и меню ведут в профиль, на телефоне без номера доступна почта."""
 
     user = create_lead_viewer(django_user_model, "lead_list_viewer", can_manage_system=True)
     client.force_login(user)
-    detail_url = reverse("core:lead_detail", kwargs={"pk": crm_objects["lead"].pk})
+    lead = crm_objects["lead"]
+    lead.email = "lead@example.com"
+    lead.save(update_fields=["email"])
+    detail_url = reverse("core:lead_detail", kwargs={"pk": lead.pk})
 
     response = client.get(reverse("core:leads"))
+    html = response.content.decode()
 
     assert response.status_code == 200
-    assert response.content.decode().count(f'href="{detail_url}"') >= 2
-    assert "contact-icon--compact" in response.content.decode()
+    assert html.count(f'href="{detail_url}"') >= 2
+    assert "contact-icon--compact" in html
+    assert '<a href="mailto:lead@example.com" class="card-mobile-only">' in html
 
 
 @pytest.mark.django_db
