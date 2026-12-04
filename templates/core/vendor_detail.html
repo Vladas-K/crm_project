@@ -231,11 +231,28 @@
 {% if crm_permissions.can_view_finance %}
     <section class="premium-panel premium-panel--events mb-4">
         <div class="premium-panel__header">
-            <div>
-                <h2 class="premium-panel__title">Финансовая сводка</h2>
-                <p class="premium-panel__subtitle">Согласованные стоимости и расходы по связанным мероприятиям.</p>
-            </div>
+            <h2 class="premium-panel__title mb-0">Финансовая сводка</h2>
         </div>
+        {% if vendor.min_cost or vendor.avg_cost %}
+            <div class="vendor-price-guide">
+                <h3 class="vendor-finance-heading">Ориентиры по стоимости</h3>
+                <dl>
+                    {% if vendor.min_cost %}
+                        <div>
+                            <dt>Минимальная ставка</dt>
+                            <dd>{{ vendor.min_cost|floatformat:"-2g" }} ₽</dd>
+                        </div>
+                    {% endif %}
+                    {% if vendor.avg_cost %}
+                        <div>
+                            <dt>Обычная ставка</dt>
+                            <dd>{{ vendor.avg_cost|floatformat:"-2g" }} ₽</dd>
+                        </div>
+                    {% endif %}
+                </dl>
+            </div>
+        {% endif %}
+        <h3 class="vendor-finance-heading">По мероприятиям</h3>
         <div class="vendor-profile-metrics">
             <div class="metric-card">
                 <span>Согласовано</span>

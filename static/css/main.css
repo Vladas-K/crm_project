@@ -2217,6 +2217,37 @@ a.lead-profile-contact:focus {
     gap: 1rem;
 }
 
+.vendor-finance-heading {
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+    font-weight: 650;
+}
+
+.vendor-price-guide {
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--crm-border);
+}
+
+.vendor-price-guide dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem 2rem;
+    margin: 0;
+}
+
+.vendor-price-guide dt {
+    color: var(--crm-muted);
+    font-size: 0.84rem;
+    font-weight: 400;
+}
+
+.vendor-price-guide dd {
+    margin: 0.2rem 0 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
 .vendor-profile-info {
     display: grid;
     gap: 1rem;
@@ -3306,16 +3337,6 @@ a.lead-profile-contact:focus {
         margin-left: 0;
     }
 
-    .vendor-directory .vendor-card,
-    .vendor-directory--financial .vendor-card {
-        grid-template-columns: 1fr;
-        gap: 1rem;
-    }
-
-    .vendor-card__quality {
-        gap: 1.5rem;
-    }
-
     .vendor-profile-metrics {
         grid-template-columns: 1fr;
     }
@@ -4069,7 +4090,7 @@ a.lead-profile-contact:focus {
     .task-detail-panel { padding: 1.1rem; }
 }
 
-/* Vendor filters: preserve the desktop layout and disclose secondary fields on phones. */
+/* Компактный каталог подрядчиков и дополнительные фильтры на телефоне. */
 @media (min-width: 768px) and (max-width: 1399.98px) {
     .vendor-filter-extra { grid-column: 1 / -1; grid-row: 2; }
     .vendor-filter-extra__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -4078,7 +4099,30 @@ a.lead-profile-contact:focus {
 @media (max-width: 767.98px) {
     .vendor-filter-grid { display: flex; flex-direction: column; align-items: stretch; }
     .vendor-directory__list { grid-template-columns: minmax(0, 1fr); }
-    .vendor-directory .vendor-card, .vendor-directory--financial .vendor-card { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+    .vendor-directory .vendor-card {
+        min-width: 0;
+        min-height: 4rem;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.45rem;
+        padding: 0.8rem 4.15rem 0.8rem 0.95rem;
+    }
+
+    .vendor-card__mobile-label,
+    .vendor-directory .card-desktop-only,
+    .vendor-card__taxonomy:not(:has(.event-chip)) { display: none; }
+
+    .vendor-card__name,
+    .vendor-card__region,
+    .vendor-card__chips .event-chip,
+    .vendor-card__cost strong,
+    .vendor-card__status .event-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    .vendor-card__region { font-size: 0.84rem; }
+    .vendor-card__actions { top: 0.65rem; right: 0.75rem; }
+    .vendor-card__actions .item-action-menu summary,
+    .vendor-card__open { width: 44px; height: 44px; }
+    .vendor-card__actions .item-action-menu__popover a { display: flex; min-height: 44px; align-items: center; }
+    .vendor-card:has(.item-action-menu[open]) { z-index: 4; }
+
     .vendor-filter-extra { order: 1; border-top: 1px solid var(--crm-border); }
     .vendor-filter-extra > summary { display: list-item; padding: 0.85rem 0 0.2rem; min-height: 44px; color: #526071; font-size: 0.88rem; cursor: pointer; }
     .vendor-filter-extra > summary:focus-visible { outline: 2px solid var(--crm-accent); outline-offset: 3px; }

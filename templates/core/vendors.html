@@ -102,11 +102,11 @@
                     <span class="vendor-card__mobile-label">Подрядчик</span>
                     <a href="{% url 'core:vendor_detail' vendor.pk %}?{{ vendor_return_query }}" class="vendor-card__name">{{ vendor.name }}</a>
                     {% if vendor.contact_person %}
-                        <span class="vendor-card__contact">{{ vendor.contact_person }}{% if vendor.contact_position %} · {{ vendor.contact_position }}{% endif %}</span>
+                        <span class="vendor-card__contact card-desktop-only">{{ vendor.contact_person }}{% if vendor.contact_position %} · {{ vendor.contact_position }}{% endif %}</span>
                     {% elif vendor.contact_summary %}
-                        <span class="vendor-card__contact">{{ vendor.contact_summary }}</span>
+                        <span class="vendor-card__contact card-desktop-only">{{ vendor.contact_summary }}</span>
                     {% else %}
-                        <span class="vendor-card__contact">Контакт не указан</span>
+                        <span class="vendor-card__contact card-desktop-only">Контакт не указан</span>
                     {% endif %}
                     {% if vendor.service_area %}<span class="vendor-card__region">{{ vendor.service_area }}</span>{% endif %}
                 </div>
@@ -120,7 +120,7 @@
                             {% if vendor.roles %}<span class="event-chip event-chip--soft">{{ vendor.roles }}</span>{% else %}<span class="vendor-card__empty">Роли не указаны</span>{% endif %}
                         {% endfor %}
                     </div>
-                    <div class="vendor-card__formats">
+                    <div class="vendor-card__formats card-desktop-only">
                         {% for format in vendor.event_formats.all %}
                             <span>{{ format.name }}</span>
                         {% empty %}
@@ -130,24 +130,24 @@
                 </div>
 
                 {% if crm_permissions.can_view_finance %}
-                    <div class="vendor-card__cost">
+                    <div class="vendor-card__cost{% if not vendor.min_cost %} card-desktop-only{% endif %}">
                         <span class="vendor-card__mobile-label">Стоимость</span>
                         {% if vendor.min_cost or vendor.avg_cost %}
                             {% if vendor.min_cost %}<strong>от {{ vendor.min_cost|floatformat:"0g" }} ₽</strong>{% endif %}
-                            {% if vendor.avg_cost %}<span>обычно {{ vendor.avg_cost|floatformat:"0g" }} ₽</span>{% endif %}
+                            {% if vendor.avg_cost %}<span class="card-desktop-only">обычно {{ vendor.avg_cost|floatformat:"0g" }} ₽</span>{% endif %}
                         {% else %}
                             <span class="vendor-card__empty">Не указана</span>
                         {% endif %}
                     </div>
                 {% endif %}
 
-                <div class="vendor-card__quality">
+                <div class="vendor-card__quality card-desktop-only">
                     <span class="vendor-card__mobile-label">Качество</span>
                     <div><strong>{{ vendor.rating|floatformat:1 }}</strong><span>рейтинг</span></div>
                     <div><strong>{{ vendor.reliability }}%</strong><span>надёжность</span></div>
                 </div>
 
-                <div class="vendor-card__status">
+                <div class="vendor-card__status{% if not vendor.blacklisted %} card-desktop-only{% endif %}">
                     <span class="vendor-card__mobile-label">Статус</span>
                     {% if vendor.blacklisted %}
                         <span class="event-chip event-chip--danger">Чёрный список</span>

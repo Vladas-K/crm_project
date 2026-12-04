@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 from django.urls import reverse
 
@@ -91,13 +93,22 @@ def test_vendor_detail_hides_finance_without_access(client, django_user_model, c
     """Пользователь без финансового права не видит суммы подрядчика."""
 
     user = create_vendor_viewer(django_user_model, "vendor_no_finance")
+    vendor = crm_objects["vendor"]
+    vendor.min_cost = Decimal("92500")
+    vendor.avg_cost = Decimal("125750")
+    vendor.save(update_fields=["min_cost", "avg_cost"])
     client.force_login(user)
 
-    response = client.get(reverse("core:vendor_detail", kwargs={"pk": crm_objects["vendor"].pk}))
+    response = client.get(reverse("core:vendor_detail", kwargs={"pk": vendor.pk}))
     html = response.content.decode()
+    directory_html = client.get(reverse("core:vendors")).content.decode()
 
     assert response.status_code == 200
     assert "Финансовая сводка" not in html
+    assert "Ориентиры по стоимости" not in html
+    for amount in ("92\xa0500 ₽", "125\xa0750 ₽"):
+        assert amount not in html
+        assert amount not in directory_html
     assert "Согласовано" not in html
     assert "Стоимость 50000" not in html
     assert "vendor_finance_summary" not in response.context
@@ -105,9 +116,13 @@ def test_vendor_detail_hides_finance_without_access(client, django_user_model, c
 
 @pytest.mark.django_db
 def test_vendor_detail_shows_finance_with_access(client, django_user_model, crm_objects):
-    """Финансовое право открывает суммы назначений, расходов и оплат."""
+    """Финансовое право открывает ориентиры и отдельные суммы по мероприятиям."""
 
     user = create_vendor_viewer(django_user_model, "vendor_finance", can_view_finance=True)
+    vendor = crm_objects["vendor"]
+    vendor.min_cost = Decimal("92500")
+    vendor.avg_cost = Decimal("125750.75")
+    vendor.save(update_fields=["min_cost", "avg_cost"])
     expense = crm_objects["expense"]
     expense.vendor_assignment = crm_objects["event_vendor"]
     expense.paid_amount = 20000
@@ -119,6 +134,10 @@ def test_vendor_detail_shows_finance_with_access(client, django_user_model, crm_
 
     assert response.status_code == 200
     assert "Финансовая сводка" in html
+    assert "Ориентиры по стоимости" in html
+    assert "Минимальная ставка" in html and "92\xa0500 ₽" in html
+    assert "Обычная ставка" in html and "125\xa0750,75 ₽" in html
+    assert "По мероприятиям" in html
     assert response.context["vendor_finance_summary"] == {
         "total_cost": 50000,
         "expenses": 50000,
@@ -208,7 +227,10 @@ def test_vendor_list_renders_catalog_cards_and_compact_actions(client, django_us
     vendor = crm_objects["vendor"]
     vendor.contact_person = "Анна Белова"
     vendor.service_area = "Москва и область"
-    vendor.save(update_fields=["contact_person", "service_area"])
+    vendor.min_cost = Decimal("92500")
+    vendor.avg_cost = Decimal("125750")
+    vendor.blacklisted = True
+    vendor.save(update_fields=["contact_person", "service_area", "min_cost", "avg_cost", "blacklisted"])
     client.force_login(user)
 
     response = client.get(reverse("core:vendors"))
@@ -218,8 +240,12 @@ def test_vendor_list_renders_catalog_cards_and_compact_actions(client, django_us
     assert "vendor-card" in html
     assert f'data-profile-url="{reverse("core:vendor_detail", kwargs={"pk": vendor.pk})}?return_to=' in html
     assert 'class="item-action-menu"' in html
-    assert "Анна Белова" in html
+    assert '<span class="vendor-card__contact card-desktop-only">Анна Белова</span>' in html
     assert "Москва и область" in html
+    assert '<strong>от 92\xa0500 ₽</strong>' in html
+    assert '<span class="card-desktop-only">обычно 125\xa0750 ₽</span>' in html
+    assert 'class="vendor-card__status">' in html
+    assert "Чёрный список" in html
     assert "Открыть профиль" in html
     assert "Специализация" in html
     assert "Сортировка" in html
