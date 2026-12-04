@@ -61,14 +61,31 @@
                         </details>
                     {% endif %}
                 </div>
-                <p class="task-directory-card__event"><a href="{% url 'core:event_detail' task.event_id %}">{{ task.event.title|default:task.event.client }}</a><span>Мероприятие · {{ task.event.date|date:"d.m.Y" }}</span></p>
-                {% if task.description %}<p class="task-directory-card__description">{{ task.description|truncatechars:180 }}</p>{% endif %}
+                <p class="task-directory-card__event">
+                    <a href="{% url 'core:event_detail' task.event_id %}">{{ task.event.title|default:task.event.client }}</a>
+                    <span class="card-desktop-only">Мероприятие · {{ task.event.date|date:"d.m.Y" }}</span>
+                </p>
+                {% if task.description %}<p class="task-directory-card__description card-desktop-only">{{ task.description|truncatechars:180 }}</p>{% endif %}
                 <dl class="task-directory-card__context">
-                    <div><dt>Срок задачи</dt><dd{% if task.deadline and task.deadline < today and task.status != 'done' %} class="task-directory-card__overdue"{% endif %}>{% if task.deadline %}<time datetime="{{ task.deadline|date:'Y-m-d' }}">{{ task.deadline|date:"d.m.Y" }}</time>{% else %}Не задан{% endif %}</dd></div>
+                    <div>
+                        <dt>Срок задачи</dt>
+                        <dd class="task-directory-card__deadline{% if task.deadline and task.deadline < today and task.status != 'done' %} task-directory-card__overdue{% endif %}">
+                            {% if task.deadline %}
+                                <time datetime="{{ task.deadline|date:'Y-m-d' }}">{{ task.deadline|date:"d.m.Y" }}</time>
+                                {% if task.status != "done" %}
+                                    {% if task.deadline < today %}
+                                        <span class="card-mobile-only">Просрочено</span>
+                                    {% elif task.deadline == today %}
+                                        <span class="card-mobile-only task-directory-card__today">Срок сегодня</span>
+                                    {% endif %}
+                                {% endif %}
+                            {% else %}Не задан{% endif %}
+                        </dd>
+                    </div>
                     <div><dt>Ответственный</dt><dd>{% if task.responsible %}{{ task.responsible.get_full_name|default:task.responsible.get_username }}{% else %}Не назначен{% endif %}</dd></div>
                 </dl>
                 {% if task.status != "done" %}<div class="task-directory-card__footer">
-                    <div class="task-directory-card__timing">
+                    <div class="task-directory-card__timing card-desktop-only">
                         {% if task.deadline and task.deadline < today and task.status != "done" %}<span class="task-directory-card__overdue">Просрочено</span>
                         {% elif task.deadline == today and task.status != "done" %}<span class="task-directory-card__today">Срок сегодня</span>
                         {% else %}<a href="{% url 'core:task_detail' task.pk %}?{{ task_return_query }}">Открыть задачу <span aria-hidden="true">↗</span></a>{% endif %}

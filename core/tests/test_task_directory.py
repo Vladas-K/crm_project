@@ -252,7 +252,7 @@ def test_detail_return_discards_external_destination(client, operator, crm_objec
 
 
 @pytest.mark.parametrize("status,offset,expected", [("todo", -1, "overdue"), ("todo", 0, "today"), ("done", -1, "none"), ("todo", None, "none")])
-def test_detail_deadline_states(client, operator, crm_objects, status, offset, expected):
+def test_task_deadline_states_in_detail_and_list(client, operator, crm_objects, status, offset, expected):
     task = crm_objects["task"]
     EventTask.objects.filter(pk=task.pk).update(status=status, deadline=timezone.localdate() + timedelta(days=offset) if offset is not None else None)
     response = client.get(reverse("core:task_detail", args=[task.pk]))
@@ -263,3 +263,9 @@ def test_detail_deadline_states(client, operator, crm_objects, status, offset, e
     assert "metric-card" not in html
     if offset is None:
         assert "Не задан" in html
+    list_html = client.get(reverse("core:tasks")).content.decode()
+    deadline = re.search(r'<dd class="task-directory-card__deadline[^"]*">(.*?)</dd>', list_html, flags=re.DOTALL)
+    assert deadline
+    assert ("Просрочено" in deadline[1]) is (expected == "overdue")
+    assert ("Срок сегодня" in deadline[1]) is (expected == "today")
+    assert ("Не задан" in deadline[1]) is (offset is None)
