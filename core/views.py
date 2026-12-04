@@ -474,6 +474,10 @@ class LeadListView(LeadDateFilterMixin, CRMLoginRequiredMixin, ListView):
         context["lead_sort"] = self.request.GET.get("sort", "newest")
         if context["lead_sort"] not in {"newest", "oldest", "probability", "attention"}:
             context["lead_sort"] = "newest"
+        context["extra_filters_active"] = bool(
+            context["stage_filter"] or context["manager_filter"] or context["source_filter"] or context["source_empty"]
+            or self.lead_date_params() or context["lead_sort"] != "newest"
+        )
         context["pipeline_stages"] = PipelineStage.objects.order_by("order", "name")
         context["lead_managers"] = User.objects.filter(assigned_leads__isnull=False).distinct().order_by("username")
         context["lead_sources"] = (
@@ -605,6 +609,7 @@ class PipelineView(LeadDateFilterMixin, CRMLoginRequiredMixin, TemplateView):
             "stages": stage_list, "pipeline_stages": all_stages, "pipeline_groups": groups,
             "search_query": query, "stage_filter": stage_filter, "manager_filter": manager_filter,
             "attention_filter": attention, "has_filters": bool(params), "pipeline_query": urlencode(params),
+            "extra_filters_active": any(value for key, value in params.items() if key != "q"),
             "filtered_leads_url": all_leads_url(stage_filter),
             "selected_stage": selected_stage,
             "lead_date_form": self.get_date_filter(),
@@ -684,6 +689,7 @@ class ClientListView(ClientAccessMixin, ListView):
             "selected_segment": dict(Client.Segment.choices).get(self.segment),
             "selected_manager": selected_manager,
             "has_filters": bool(self.search_query or self.client_type or self.segment or self.manager_filter),
+            "extra_filters_active": bool(self.manager_filter or self.segment or self.sort != "name"),
             "client_metrics": Client.objects.aggregate(
                 total=Count("pk"),
                 companies=Count("pk", filter=Q(client_type=Client.ClientType.B2B)),

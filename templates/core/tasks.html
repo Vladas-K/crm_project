@@ -27,7 +27,7 @@
         <div class="task-directory-filters__primary">
             <div><label for="task-search" class="form-label">Поиск</label><input type="search" id="task-search" name="q" maxlength="200" class="form-control" value="{{ task_search }}" placeholder="Задача или мероприятие"></div>
         </div>
-        <details class="task-directory-filters__extra" open data-active="{% if task_event or task_sort != 'priority' %}true{% else %}false{% endif %}">
+        <details class="task-directory-filters__extra" open data-filter-disclosure{% if task_event or task_sort != 'priority' %} data-open-on-mobile{% endif %}>
             <summary>Фильтры{% if task_event or task_sort != 'priority' %}<span class="task-directory-filters__active">Применены</span>{% endif %}</summary>
             <div class="task-directory-filters__extra-grid">
             <div><label for="task-event" class="form-label">Мероприятие</label><select id="task-event" name="event" class="form-select"><option value="">Все мероприятия</option>{% for event in task_events %}<option value="{{ event.pk }}"{% if task_event == event.pk|stringformat:'s' %} selected{% endif %}>{{ event.title|default:event.client }}</option>{% endfor %}</select></div>
@@ -117,5 +117,5 @@
 </section>
 {% include "core/partials/clickable_profile_cards.html" %}
 {% include "core/partials/item_action_menus.html" %}
-<script src="{% static_with_version 'js/task_directory.js' %}" defer></script>
+<script src="{% static_with_version 'js/filter_disclosure.js' %}" defer></script>
 {% endblock %}

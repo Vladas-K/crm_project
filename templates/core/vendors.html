@@ -30,7 +30,7 @@
                 {% endfor %}
             </select>
         </div>
-        <details class="vendor-filter-extra" open data-active="{{ vendor_extra_filters_active|yesno:'true,false' }}">
+        <details class="vendor-filter-extra" open data-filter-disclosure{% if vendor_extra_filters_active %} data-open-on-mobile{% endif %}>
             <summary>Дополнительные фильтры{% if vendor_extra_filters_active %}<span class="vendor-filter-extra__active"> · Применены</span>{% endif %}</summary>
             <div class="vendor-filter-extra__grid">
                 <div class="vendor-filter-field">
@@ -257,5 +257,5 @@
 </script>
 {% include "core/partials/item_action_menus.html" %}
 {% include "core/partials/clickable_profile_cards.html" %}
-<script src="{% static_with_version 'js/vendor_directory.js' %}" defer></script>
+<script src="{% static_with_version 'js/filter_disclosure.js' %}" defer></script>
 {% endblock %}

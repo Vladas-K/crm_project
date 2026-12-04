@@ -83,7 +83,9 @@ def test_client_filters_combine_and_metrics_cover_whole_database(client, viewer)
     assert list(response.context['clients']) == [target]
     assert response.context['paginator'].count == 1
     assert response.context['client_metrics'] == {'total': 3, 'companies': 2, 'individuals': 1, 'vip': 2}
-    assert 'Ответственный' in response.content.decode()
+    html = response.content.decode()
+    assert 'Ответственный' in html
+    assert 'class="directory-filter-details__active">Применены' in html
 
 
 def test_unassigned_filter_uses_client_assignment_independently_of_lead(client, viewer):

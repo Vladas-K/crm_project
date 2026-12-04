@@ -276,7 +276,10 @@ def test_invalid_drilldown_dates_fail_closed_with_visible_errors_and_bound_value
     assert response.status_code == 200
     assert error_field in response.context["lead_date_form"].errors
     assert 'role="alert"' in response.content.decode()
-    assert "Проверьте период" in response.content.decode()
+    html = response.content.decode()
+    assert "Проверьте период" in html
+    assert 'data-filter-disclosure data-open-on-mobile' in html
+    assert 'class="directory-filter-details__active"' not in html
     for field, value in params.items():
         assert response.context["lead_date_form"][field].value() == value
     if route == "pipeline":

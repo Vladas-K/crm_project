@@ -22,14 +22,6 @@
 
 <form method="get" class="lead-filter-panel mb-4">
     <input type="hidden" name="client_type" value="{{ client_type_filter }}">
-    <div class="lead-filter-toolbar">
-        <span>Тип клиента</span>
-        <div class="lead-filter-tabs" role="group" aria-label="Фильтр по типу клиента">
-            <button type="submit" name="client_type" value="" class="lead-filter-tab{% if not client_type_filter %} is-active{% endif %}" aria-pressed="{% if not client_type_filter %}true{% else %}false{% endif %}">Все клиенты</button>
-            <button type="submit" name="client_type" value="b2b" class="lead-filter-tab{% if client_type_filter == 'b2b' %} is-active{% endif %}" aria-pressed="{% if client_type_filter == 'b2b' %}true{% else %}false{% endif %}">Компании</button>
-            <button type="submit" name="client_type" value="b2c" class="lead-filter-tab{% if client_type_filter == 'b2c' %} is-active{% endif %}" aria-pressed="{% if client_type_filter == 'b2c' %}true{% else %}false{% endif %}">Частные лица</button>
-        </div>
-    </div>
     <div class="lead-filter-grid client-filter-grid">
         <div class="lead-filter-field">
             <label for="client-search" class="form-label">Поиск</label>
@@ -39,31 +31,44 @@
                 <span class="visually-hidden" data-search-status role="status" aria-live="polite"></span>
             </div>
         </div>
-        <div class="lead-filter-field">
-            <label for="client-manager" class="form-label">Ответственный</label>
-            <select id="client-manager" name="manager" class="form-select">
-                <option value="">Все менеджеры</option>
-                <option value="unassigned"{% if client_manager_filter == 'unassigned' %} selected{% endif %}>Без ответственного</option>
-                {% for manager in client_managers %}<option value="{{ manager.pk }}"{% if client_manager_filter == manager.pk|stringformat:'s' %} selected{% endif %}>{{ manager.get_full_name|default:manager.get_username }}</option>{% endfor %}
-            </select>
-        </div>
-        <div class="lead-filter-field">
-            <label for="client-segment" class="form-label">Сегмент</label>
-            <select id="client-segment" name="segment" class="form-select">
-                <option value="">Все сегменты</option>
-                {% for value, label in client_segments %}<option value="{{ value }}"{% if client_segment_filter == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
-            </select>
-        </div>
-        <div class="lead-filter-field">
-            <label for="client-sort" class="form-label">Сортировка</label>
-            <select id="client-sort" name="sort" class="form-select">
-                <option value="name"{% if client_sort == 'name' %} selected{% endif %}>По имени</option>
-                <option value="newest"{% if client_sort == 'newest' %} selected{% endif %}>Сначала новые</option>
-                <option value="oldest"{% if client_sort == 'oldest' %} selected{% endif %}>Сначала старые</option>
-                <option value="events"{% if client_sort == 'events' %} selected{% endif %}>По числу мероприятий</option>
-            </select>
-        </div>
+        <details class="directory-filter-details" open data-filter-disclosure>
+            <summary>Фильтры{% if extra_filters_active %}<span class="directory-filter-details__active">Применены</span>{% endif %}</summary>
+            <div class="directory-filter-details__fields">
+                <div class="lead-filter-field">
+                    <label for="client-manager" class="form-label">Ответственный</label>
+                    <select id="client-manager" name="manager" class="form-select">
+                        <option value="">Все менеджеры</option>
+                        <option value="unassigned"{% if client_manager_filter == 'unassigned' %} selected{% endif %}>Без ответственного</option>
+                        {% for manager in client_managers %}<option value="{{ manager.pk }}"{% if client_manager_filter == manager.pk|stringformat:'s' %} selected{% endif %}>{{ manager.get_full_name|default:manager.get_username }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="lead-filter-field">
+                    <label for="client-segment" class="form-label">Сегмент</label>
+                    <select id="client-segment" name="segment" class="form-select">
+                        <option value="">Все сегменты</option>
+                        {% for value, label in client_segments %}<option value="{{ value }}"{% if client_segment_filter == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="lead-filter-field">
+                    <label for="client-sort" class="form-label">Сортировка</label>
+                    <select id="client-sort" name="sort" class="form-select">
+                        <option value="name"{% if client_sort == 'name' %} selected{% endif %}>По имени</option>
+                        <option value="newest"{% if client_sort == 'newest' %} selected{% endif %}>Сначала новые</option>
+                        <option value="oldest"{% if client_sort == 'oldest' %} selected{% endif %}>Сначала старые</option>
+                        <option value="events"{% if client_sort == 'events' %} selected{% endif %}>По числу мероприятий</option>
+                    </select>
+                </div>
+            </div>
+        </details>
         <button type="submit" class="btn btn-primary lead-filter-submit">Показать</button>
+    </div>
+    <div class="lead-filter-toolbar">
+        <span>Тип клиента</span>
+        <div class="lead-filter-tabs" role="group" aria-label="Фильтр по типу клиента">
+            <button type="submit" name="client_type" value="" class="lead-filter-tab{% if not client_type_filter %} is-active{% endif %}" aria-pressed="{% if not client_type_filter %}true{% else %}false{% endif %}">Все клиенты</button>
+            <button type="submit" name="client_type" value="b2b" class="lead-filter-tab{% if client_type_filter == 'b2b' %} is-active{% endif %}" aria-pressed="{% if client_type_filter == 'b2b' %}true{% else %}false{% endif %}">Компании</button>
+            <button type="submit" name="client_type" value="b2c" class="lead-filter-tab{% if client_type_filter == 'b2c' %} is-active{% endif %}" aria-pressed="{% if client_type_filter == 'b2c' %}true{% else %}false{% endif %}">Частные лица</button>
+        </div>
     </div>
     {% if has_filters %}
         <div class="lead-active-filters" aria-label="Активные фильтры">
@@ -148,4 +153,5 @@
 <script src="{% static 'js/client_directory.js' %}" defer></script>
 {% include 'core/partials/item_action_menus.html' %}
 {% include 'core/partials/clickable_profile_cards.html' %}
+<script src="{% static_with_version 'js/filter_disclosure.js' %}" defer></script>
 {% endblock %}

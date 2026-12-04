@@ -105,6 +105,8 @@ def test_leads_sort_by_probability_and_show_operational_metrics(client, django_u
     assert response.status_code == 200
     assert list(response.context["leads"]) == [high_probability, low_probability]
     assert response.context["lead_sort"] == "probability"
+    assert response.context["extra_filters_active"]
+    assert 'class="directory-filter-details__active">Применены' in response.content.decode()
     assert response.context["lead_metrics"] == {
         "total": 2,
         "recent": 2,

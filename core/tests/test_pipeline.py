@@ -60,6 +60,7 @@ def test_pipeline_search_matches_contacts_case_insensitively(client, operator, q
     Lead.objects.create(name="Пётр")
     response = client.get(reverse("core:pipeline"), {"q": query})
     assert [item.pk for item in group_for(response, None)["leads"]] == [lead.pk]
+    assert not response.context["extra_filters_active"]
 
 
 def test_pipeline_empty_search_and_invalid_filters(client, operator):

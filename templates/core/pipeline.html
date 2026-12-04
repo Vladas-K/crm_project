@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Воронка | CRM{% endblock %}
 
@@ -28,32 +29,37 @@
             <label for="pipeline-search" class="form-label">Поиск</label>
             <input id="pipeline-search" type="search" name="q" value="{{ search_query }}" class="form-control" placeholder="Имя, телефон или email">
         </div>
-        <div class="lead-filter-field">
-            <label for="pipeline-manager" class="form-label">Ответственный</label>
-            <select id="pipeline-manager" name="manager" class="form-select">
-                <option value="">Все менеджеры</option>
-                <option value="unassigned"{% if manager_filter == 'unassigned' %} selected{% endif %}>Без менеджера</option>
-                {% for manager in pipeline_managers %}<option value="{{ manager.pk }}"{% if manager_filter == manager.pk|stringformat:'s' %} selected{% endif %}>{{ manager.get_full_name|default:manager.get_username }}</option>{% endfor %}
-            </select>
-        </div>
-        <div class="lead-filter-field">
-            <label for="pipeline-stage" class="form-label">Этап</label>
-            <select id="pipeline-stage" name="stage" class="form-select">
-                <option value="">Все этапы</option>
-                <option value="unassigned"{% if stage_filter == 'unassigned' %} selected{% endif %}>Без этапа</option>
-                {% for stage in pipeline_stages %}<option value="{{ stage.pk }}"{% if stage_filter == stage.pk|stringformat:'s' %} selected{% endif %}>{{ stage.name }}</option>{% endfor %}
-            </select>
-        </div>
-        <div class="lead-filter-field">
-            <label for="pipeline-attention" class="form-label">Первый контакт</label>
-            <select id="pipeline-attention" name="attention" class="form-select">
-                <option value="">Все лиды</option>
-                <option value="needs_response"{% if attention_filter == 'needs_response' %} selected{% endif %}>Требуют ответа</option>
-            </select>
-        </div>
+        <details class="directory-filter-details" open data-filter-disclosure{% if lead_date_form.errors %} data-open-on-mobile{% endif %}>
+            <summary>Фильтры{% if extra_filters_active and not lead_date_form.errors %}<span class="directory-filter-details__active">Применены</span>{% endif %}</summary>
+            <div class="directory-filter-details__fields">
+                <div class="lead-filter-field">
+                    <label for="pipeline-manager" class="form-label">Ответственный</label>
+                    <select id="pipeline-manager" name="manager" class="form-select">
+                        <option value="">Все менеджеры</option>
+                        <option value="unassigned"{% if manager_filter == 'unassigned' %} selected{% endif %}>Без менеджера</option>
+                        {% for manager in pipeline_managers %}<option value="{{ manager.pk }}"{% if manager_filter == manager.pk|stringformat:'s' %} selected{% endif %}>{{ manager.get_full_name|default:manager.get_username }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="lead-filter-field">
+                    <label for="pipeline-stage" class="form-label">Этап</label>
+                    <select id="pipeline-stage" name="stage" class="form-select">
+                        <option value="">Все этапы</option>
+                        <option value="unassigned"{% if stage_filter == 'unassigned' %} selected{% endif %}>Без этапа</option>
+                        {% for stage in pipeline_stages %}<option value="{{ stage.pk }}"{% if stage_filter == stage.pk|stringformat:'s' %} selected{% endif %}>{{ stage.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="lead-filter-field">
+                    <label for="pipeline-attention" class="form-label">Первый контакт</label>
+                    <select id="pipeline-attention" name="attention" class="form-select">
+                        <option value="">Все лиды</option>
+                        <option value="needs_response"{% if attention_filter == 'needs_response' %} selected{% endif %}>Требуют ответа</option>
+                    </select>
+                </div>
+            </div>
+            {% include 'core/partials/lead_date_filter.html' %}
+        </details>
         <button type="submit" class="btn btn-primary lead-filter-submit">Показать</button>
     </div>
-    {% include 'core/partials/lead_date_filter.html' %}
     {% if has_filters or lead_date_form.errors %}
         <div class="lead-active-filters" aria-label="Активные фильтры">
             <span class="lead-active-filters__label">Выбрано:</span>
@@ -133,4 +139,5 @@
 </div>
 {% include 'core/partials/item_action_menus.html' %}
 {% include 'core/partials/clickable_profile_cards.html' %}
+<script src="{% static_with_version 'js/filter_disclosure.js' %}" defer></script>
 {% endblock %}
