@@ -45,6 +45,7 @@ def test_financial_explanation_and_permissions(client, detail_user, crm_objects,
         event.expenses.all().delete()
     url = reverse("core:event_detail", args=[event.pk])
     html = client.get(url).content.decode()
+    assert "Финансовая сводка" in html
     assert "1\xa0100\xa0000,25 ₽" in html
     assert "Расчётная прибыль" in html
     assert "Расчётная маржа" in html
@@ -53,6 +54,7 @@ def test_financial_explanation_and_permissions(client, detail_user, crm_objects,
     detail_user.crm_profile.can_view_finance = False
     detail_user.crm_profile.save()
     html = client.get(url).content.decode()
+    assert "Финансовая сводка" not in html
     assert "1\xa0100\xa0000,25" not in html
     assert "Расчётная прибыль" not in html
     assert "Оплачено по расходам" not in html
@@ -70,6 +72,10 @@ def test_detail_links_and_manager_name(client, detail_user, crm_objects):
     html = client.get(url).content.decode()
     active_links = re.findall(r'<a class="crm-nav__link"[^>]*aria-current="page"[^>]*>([^<]+)</a>', html)
     assert active_links == ["Мероприятия"]
+    assert '<details class="event-overview" open>' in html
+    documents_html = client.get(url, {"tab": "documents"}).content.decode()
+    active_tabs = re.findall(r'<a [^>]*class="event-tabs__link" aria-current="page">([^<]+)</a>', documents_html)
+    assert active_tabs == ["Документы"]
     assert "Елена Смирнова" in html
     overdue_url = f"{url}?tab=tasks&task_filter=overdue#event-tabs"
     assert overdue_url in unescape(html)

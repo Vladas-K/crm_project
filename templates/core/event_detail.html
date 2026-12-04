@@ -21,60 +21,66 @@
     <p class="event-date-warning" role="status">Дата прошла — проверьте статус мероприятия.</p>
 {% endif %}
 
-<div class="event-context-grid mb-3">
-    <section class="premium-panel">
-        <h2 class="premium-panel__title mb-3">Основное</h2>
-        <dl class="event-context-fields">
-            <div><dt>Ответственный</dt><dd>{% if event.manager %}{{ event.manager.get_full_name|default:event.manager.get_username }}{% else %}Не назначен{% endif %}</dd></div>
-            <div><dt>Гостей</dt><dd>{{ event.guests_count }}</dd></div>
-            <div><dt>Исходный лид</dt><dd{% if not event.lead %} class="event-context-empty"{% endif %}>{% if event.lead %}<a href="{% url 'core:lead_detail' event.lead_id %}">{{ event.lead }}</a>{% else %}Не привязан{% endif %}</dd></div>
-        </dl>
-    </section>
-    <section class="premium-panel">
-        <h2 class="premium-panel__title mb-3">Операционный статус</h2>
-        <div class="event-operation-grid">
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=tasks&amp;task_filter=open#event-tabs"><span>Открытые задачи</span><strong>{{ event_status_summary.open_tasks }}</strong></a>
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=tasks&amp;task_filter=overdue#event-tabs"{% if event_status_summary.overdue_tasks %} class="event-operation-overdue"{% endif %}><span>Просрочено</span><strong>{{ event_status_summary.overdue_tasks }}</strong></a>
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=vendors&amp;vendor_filter=approved#event-tabs"><span>Подрядчиков утверждено</span><strong>{% if event_status_summary.total_vendors %}{{ event_status_summary.approved_vendors }} из {{ event_status_summary.total_vendors }}{% else %}Нет подрядчиков{% endif %}</strong></a>
-            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=documents&amp;document_filter=signed#event-tabs"><span>Документов подписано</span><strong>{% if event_status_summary.total_documents %}{{ event_status_summary.signed_documents }} из {{ event_status_summary.total_documents }}{% else %}Нет документов{% endif %}</strong></a>
-        </div>
-    </section>
-</div>
+<details class="event-overview" open>
+    <summary>Сведения о мероприятии</summary>
+    <div class="event-context-grid">
+        <section class="premium-panel">
+            <h2 class="premium-panel__title mb-3">Основное</h2>
+            <dl class="event-context-fields">
+                <div><dt>Ответственный</dt><dd>{% if event.manager %}{{ event.manager.get_full_name|default:event.manager.get_username }}{% else %}Не назначен{% endif %}</dd></div>
+                <div><dt>Гостей</dt><dd>{{ event.guests_count }}</dd></div>
+                <div><dt>Исходный лид</dt><dd{% if not event.lead %} class="event-context-empty"{% endif %}>{% if event.lead %}<a href="{% url 'core:lead_detail' event.lead_id %}">{{ event.lead }}</a>{% else %}Не привязан{% endif %}</dd></div>
+            </dl>
+        </section>
+        <section class="premium-panel event-operation-summary" aria-labelledby="event-operation-title">
+            <h2 id="event-operation-title" class="premium-panel__title mb-3">Операционный статус</h2>
+            <div class="event-operation-grid">
+                <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=tasks&amp;task_filter=open#event-tabs"><span>Открытые задачи</span><strong>{{ event_status_summary.open_tasks }}</strong></a>
+                <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=tasks&amp;task_filter=overdue#event-tabs"{% if event_status_summary.overdue_tasks %} class="event-operation-overdue"{% endif %}><span>Просрочено</span><strong>{{ event_status_summary.overdue_tasks }}</strong></a>
+                <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=vendors&amp;vendor_filter=approved#event-tabs"><span>Подрядчиков утверждено</span><strong>{% if event_status_summary.total_vendors %}{{ event_status_summary.approved_vendors }} из {{ event_status_summary.total_vendors }}{% else %}Нет подрядчиков{% endif %}</strong></a>
+                <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=documents&amp;document_filter=signed#event-tabs"><span>Документов подписано</span><strong>{% if event_status_summary.total_documents %}{{ event_status_summary.signed_documents }} из {{ event_status_summary.total_documents }}{% else %}Нет документов{% endif %}</strong></a>
+            </div>
+        </section>
+    </div>
 
-{% if event.goal or event.preferences or event.stop_factors %}
-<details class="event-brief mb-3">
-    <summary>Запрос клиента</summary>
+    {% if event.goal or event.preferences or event.stop_factors %}
+        <details class="event-brief">
+            <summary>Запрос клиента</summary>
             <dl class="event-context-notes">
                 {% if event.goal %}<div><dt>Цель</dt><dd>{{ event.goal|linebreaksbr }}</dd></div>{% endif %}
                 {% if event.preferences %}<div><dt>Предпочтения</dt><dd>{{ event.preferences|linebreaksbr }}</dd></div>{% endif %}
                 {% if event.stop_factors %}<div><dt>Стоп-факторы</dt><dd>{{ event.stop_factors|linebreaksbr }}</dd></div>{% endif %}
             </dl>
-</details>
-{% endif %}
-
-{% if crm_permissions.can_view_finance %}
-<section class="event-finance mb-3" aria-label="Финансовая сводка">
-    <dl class="event-finance__metrics">
-        <div><dt>Плановый бюджет</dt><dd>{{ event.planned_budget|floatformat:"-2g" }} ₽</dd></div>
-        <div><dt>Расходы</dt><dd>{{ event.total_expenses|floatformat:"-2g" }} ₽</dd></div>
-        <div><dt>Расчётная прибыль</dt><dd>{{ event.profit|floatformat:"-2g" }} ₽</dd></div>
-        <div><dt>Расчётная маржа</dt><dd>{{ event.margin|floatformat:1 }}%</dd></div>
-    </dl>
-    <p class="event-finance__note">Оплачено по расходам: {{ event.paid_amount_total|floatformat:"-2g" }} ₽. Прибыль и маржа рассчитаны от планового бюджета по внесённым расходам.{% if not event.expenses.all %} Расходы ещё не добавлены.{% endif %}</p>
-</section>
-{% endif %}
-
-<div id="event-tabs" class="event-tabs mb-4">
-    <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=tasks#event-tabs" class="event-tabs__link{% if active_tab == 'tasks' %} event-tabs__link--active{% endif %}">Задачи</a>
-    <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=timeline#event-tabs" class="event-tabs__link{% if active_tab == 'timeline' %} event-tabs__link--active{% endif %}">Тайминг</a>
-    <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=risks#event-tabs" class="event-tabs__link{% if active_tab == 'risks' %} event-tabs__link--active{% endif %}">Риски</a>
-    <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=outcome#event-tabs" class="event-tabs__link{% if active_tab == 'outcome' %} event-tabs__link--active{% endif %}">Итоги</a>
-    {% if crm_permissions.can_view_finance %}
-        <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=expenses#event-tabs" class="event-tabs__link{% if active_tab == 'expenses' %} event-tabs__link--active{% endif %}">Расходы</a>
+        </details>
     {% endif %}
-    <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=vendors#event-tabs" class="event-tabs__link{% if active_tab == 'vendors' %} event-tabs__link--active{% endif %}">Подрядчики</a>
-    <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=communications#event-tabs" class="event-tabs__link{% if active_tab == 'communications' %} event-tabs__link--active{% endif %}">Коммуникации</a>
-    <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=documents#event-tabs" class="event-tabs__link{% if active_tab == 'documents' %} event-tabs__link--active{% endif %}">Документы</a>
+
+    {% if crm_permissions.can_view_finance %}
+        <section class="event-finance" aria-labelledby="event-finance-title">
+            <h2 id="event-finance-title" class="premium-panel__title event-finance__title">Финансовая сводка</h2>
+            <dl class="event-finance__metrics">
+                <div><dt>Плановый бюджет</dt><dd>{{ event.planned_budget|floatformat:"-2g" }} ₽</dd></div>
+                <div><dt>Расходы</dt><dd>{{ event.total_expenses|floatformat:"-2g" }} ₽</dd></div>
+                <div><dt>Расчётная прибыль</dt><dd>{{ event.profit|floatformat:"-2g" }} ₽</dd></div>
+                <div><dt>Расчётная маржа</dt><dd>{{ event.margin|floatformat:1 }}%</dd></div>
+            </dl>
+            <p class="event-finance__note">Оплачено по расходам: {{ event.paid_amount_total|floatformat:"-2g" }} ₽. Прибыль и маржа рассчитаны от планового бюджета по внесённым расходам.{% if not event.expenses.all %} Расходы ещё не добавлены.{% endif %}</p>
+        </section>
+    {% endif %}
+</details>
+
+<div class="event-tabs-strip mb-4">
+    <nav id="event-tabs" class="event-tabs" aria-label="Разделы мероприятия">
+        <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=tasks#event-tabs" class="event-tabs__link"{% if active_tab == 'tasks' %} aria-current="page"{% endif %}>Задачи</a>
+        <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=timeline#event-tabs" class="event-tabs__link"{% if active_tab == 'timeline' %} aria-current="page"{% endif %}>Тайминг</a>
+        <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=risks#event-tabs" class="event-tabs__link"{% if active_tab == 'risks' %} aria-current="page"{% endif %}>Риски</a>
+        <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=outcome#event-tabs" class="event-tabs__link"{% if active_tab == 'outcome' %} aria-current="page"{% endif %}>Итоги</a>
+        {% if crm_permissions.can_view_finance %}
+            <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=expenses#event-tabs" class="event-tabs__link"{% if active_tab == 'expenses' %} aria-current="page"{% endif %}>Расходы</a>
+        {% endif %}
+        <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=vendors#event-tabs" class="event-tabs__link"{% if active_tab == 'vendors' %} aria-current="page"{% endif %}>Подрядчики</a>
+        <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=communications#event-tabs" class="event-tabs__link"{% if active_tab == 'communications' %} aria-current="page"{% endif %}>Коммуникации</a>
+        <a href="{% url 'core:event_detail' event.pk %}?{{ event_filter_prefix }}tab=documents#event-tabs" class="event-tabs__link"{% if active_tab == 'documents' %} aria-current="page"{% endif %}>Документы</a>
+    </nav>
 </div>
 
 <div class="premium-panel">
@@ -480,13 +486,5 @@
 </div>
 </section>
 {% include "core/partials/item_action_menus.html" %}
-<script>
-    (() => {
-        const tabs = document.querySelector('#event-tabs');
-        const active = tabs.querySelector('.event-tabs__link--active');
-        if (active && tabs.scrollWidth > tabs.clientWidth) {
-            tabs.scrollLeft = active.offsetLeft - tabs.offsetLeft;
-        }
-    })();
-</script>
+<script src="{% static_with_version 'js/event_detail.js' %}" defer></script>
 {% endblock %}
